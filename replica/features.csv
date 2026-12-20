@@ -1,0 +1,7 @@
+Feature,Priority,Clone
+Authentication,Must,yes
+View Library,Must,yes
+Play Song,Must,yes
+Lyrics,Could,no
+Local Files,Could,no
+Spotify Connect,Should,yes
