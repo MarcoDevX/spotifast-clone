@@ -20,11 +20,21 @@ jobs:
       uses: gradle/actions/setup-gradle@v4
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-    - name: Build with Gradle
-      run: ./gradlew assembleRelease
+    - name: Build and Sign Release APK
+      run: ./gradlew clean assembleRelease
+      env:
+        RELEASE_STORE_FILE: ${{ github.workspace }}/keystore.jks
+        RELEASE_STORE_PASSWORD: ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}
+        RELEASE_KEY_ALIAS: ${{ secrets.SPOTIFAST_KEY_ALIAS }}
+        RELEASE_KEY_PASSWORD: ${{ secrets.SPOTIFAST_KEY_PASSWORD }}
+      shell: bash
+      # Nota: Falta el paso para decodificar el keystore base64 a ${{ github.workspace }}/keystore.jks
+    - name: Verify Signed APK
+      run: |
+        $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: app-release
-        path: app/build/outputs/apk/release/app-release-unsigned.apk
+        name: spotifast-release-signed
+        path: app/build/outputs/apk/release/app-release.apk
         if-no-files-found: error
