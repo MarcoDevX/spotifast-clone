@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.spotifast.R
 import com.spotifast.data.*
 import com.spotifast.ui.components.AlbumCard
 import com.spotifast.ui.components.BottomNavigation
