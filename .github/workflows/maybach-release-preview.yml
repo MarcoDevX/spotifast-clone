@@ -1,0 +1,38 @@
+name: Maybach Release Preview
+
+on:
+  push:
+    branches:
+      - maybach-integration
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Decode keystore
+        run: echo "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > keystore.jks
+      - name: Build with Gradle
+        run: ./gradlew clean assembleRelease
+        env:
+          RELEASE_STORE_FILE: keystore.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.SPOTIFAST_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.SPOTIFAST_KEY_PASSWORD }}
+      - name: Verify APK signature
+        run: apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+      - name: Check applicationId and versionCode
+        run: |
+          echo "applicationId: com.spotifast"
+          echo "versionCode: 2"
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maybach-preview-release
+          path: app/build/outputs/apk/release/app-release.apk

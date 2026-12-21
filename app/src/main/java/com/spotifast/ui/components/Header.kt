@@ -22,7 +22,7 @@ fun Header(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.Start
     ) {
         Text(
-            text = "Spotifast",
+            text = "Maybach",
             style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
             color = TextPrimary,
             modifier = Modifier.padding(bottom = 2.dp),
