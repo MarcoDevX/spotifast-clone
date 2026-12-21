@@ -18,81 +18,29 @@ jobs:
         distribution: 'temurin'
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
+    - name: Decode Keystore
+      run: |
+        printf '%s' "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/spotifast-release-v2.p12
+        [ -s ${{ runner.temp }}/spotifast-release-v2.p12 ] || { echo "Keystore empty"; exit 1; }
+        keytool -list -keystore ${{ runner.temp }}/spotifast-release-v2.p12 -storetype PKCS12 -storepass ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }} -alias spotifast || { echo "Keystore invalid or alias missing"; exit 1; }
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-
-    - name: Verify Release Secrets (Push only)
-      if: github.event_name == 'push'
-      run: |
-        for secret in SPOTIFAST_KEYSTORE_BASE64 SPOTIFAST_KEYSTORE_PASSWORD SPOTIFAST_KEY_ALIAS SPOTIFAST_KEY_PASSWORD; do
-          if [ -z "${!secret}" ]; then
-            echo "Missing secret: $secret"
-            exit 1
-          fi
-        done
-      env:
-        SPOTIFAST_KEYSTORE_BASE64: ${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}
-        SPOTIFAST_KEYSTORE_PASSWORD: ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}
-        SPOTIFAST_KEY_ALIAS: ${{ secrets.SPOTIFAST_KEY_ALIAS }}
-        SPOTIFAST_KEY_PASSWORD: ${{ secrets.SPOTIFAST_KEY_PASSWORD }}
-
-    - name: Decode Keystore (Push only)
-      if: github.event_name == 'push'
-      run: |
-        KEYSTORE_PATH="$RUNNER_TEMP/spotifast-release.jks"
-        printf '%s' "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > "$KEYSTORE_PATH"
-        if [ ! -s "$KEYSTORE_PATH" ]; then
-          echo "El keystore decodificado está vacío o no se pudo crear."
-          exit 1
-        fi
-        echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> $GITHUB_ENV
-      shell: bash
-
-    - name: Verify Keystore Alias (Push only)
-      if: github.event_name == 'push' && env.KEYSTORE_PATH != ''
-      run: |
-        KEYSTORE_PATH="${{ env.KEYSTORE_PATH }}"
-        KEY_ALIAS="${{ secrets.SPOTIFAST_KEY_ALIAS }}"
-        keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}" | grep -q "Alias name: $KEY_ALIAS"
-        if [ $? -ne 0 ]; then
-          echo "El alias $KEY_ALIAS no se encontró en el keystore."
-          exit 1
-        fi
-      shell: bash
-
     - name: Build and Sign Release APK
-      if: github.event_name == 'push'
       run: ./gradlew clean assembleRelease
       env:
-        RELEASE_STORE_FILE: ${{ env.KEYSTORE_PATH }}
+        RELEASE_STORE_FILE: ${{ runner.temp }}/spotifast-release-v2.p12
         RELEASE_STORE_PASSWORD: ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}
         RELEASE_KEY_ALIAS: ${{ secrets.SPOTIFAST_KEY_ALIAS }}
         RELEASE_KEY_PASSWORD: ${{ secrets.SPOTIFAST_KEY_PASSWORD }}
-
-    - name: Verify Signed APK (Push only)
-      if: github.event_name == 'push'
+    - name: Verify Signed APK
       run: |
-        APK_PATH="app/build/outputs/apk/release/app-release.apk"
-        if [ ! -s "$APK_PATH" ]; then
-          echo "El APK firmado no se generó o está vacío."
-          exit 1
-        fi
-        APK_SIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | head -n 1)
-        if [ -z "$APK_SIGNER" ]; then
-          echo "apksigner no encontrado en Android SDK Build Tools."
-          exit 1
-        fi
-        "$APK_SIGNER" verify --verbose --print-certs "$APK_PATH"
-      shell: bash
-
-    - name: Upload Signed APK
-      if: github.event_name == 'push'
+        $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+    - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: spotifast-release-signed
         path: app/build/outputs/apk/release/app-release.apk
         if-no-files-found: error
-
     - name: Cleanup Keystore
-      if: always() && github.event_name == 'push'
-      run: rm -f "${{ env.KEYSTORE_PATH }}"
+      if: always()
+      run: rm -f ${{ runner.temp }}/spotifast-release-v2.p12
