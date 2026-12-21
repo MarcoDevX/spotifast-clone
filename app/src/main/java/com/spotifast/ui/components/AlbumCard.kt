@@ -1,42 +1,49 @@
 package com.spotifast.ui.components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.spotifast.data.Album
 import com.spotifast.ui.theme.SurfaceColor
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
 
 @Composable
 fun AlbumCard(
-    title: String,
-    artist: String,
+    album: Album,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .height(200.dp)
-            .clip(RoundedCornerShape(16.dp)),
-        color = SurfaceColor
+            .width(160.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
-            Text(text = artist, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-        }
+        Image(
+            imageVector = null,
+            painter = androidx.compose.ui.res.painterResource(album.imageResource),
+            contentDescription = "Portada de ${album.title}",
+            modifier = Modifier
+                .size(150.dp)
+                .clip(RoundedCornerShape(16.dp))
+        )
+        Text(
+            text = album.title,
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+            color = TextPrimary,
+            modifier = Modifier.padding(top = 8.dp),
+            maxLines = 2
+        )
+        Text(
+            text = album.artist,
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            maxLines = 1
+        )
     }
 }

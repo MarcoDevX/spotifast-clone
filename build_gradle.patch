@@ -1,0 +1,11 @@
+*** Begin Patch
+*** Update File: app/build.gradle
+@@ -31,7 +31,7 @@
+     signingConfigs {
+         release {
+-            storeType "PKCS12"
++            storeType "pkcs12"
+             storeFile System.getenv("RELEASE_STORE_FILE") ? file(System.getenv("RELEASE_STORE_FILE")) : null
+             storePassword System.getenv("RELEASE_STORE_PASSWORD")
+             keyAlias System.getenv("RELEASE_KEY_ALIAS")
+*** End Patch
