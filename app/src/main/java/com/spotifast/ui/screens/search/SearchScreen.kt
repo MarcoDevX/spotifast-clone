@@ -5,15 +5,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.data.*
 import com.spotifast.ui.components.*
 import com.spotifast.ui.theme.*
 
 @Composable
-fun SearchScreen(repository: SpotifyRepository) {
+fun SearchScreen(
+    repository: SpotifyRepository,
+    appRemote: SpotifyAppRemoteManager? = null
+) {
     val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
     val uiState by viewModel.uiState.collectAsState()
 
@@ -33,7 +36,7 @@ fun SearchScreen(repository: SpotifyRepository) {
             is MaybachUiState.Loading -> {
                 Text("Buscando...", color = TextSecondary, modifier = Modifier.fillMaxWidth())
             }
-            is MaybachUiState.Success -> {
+            is MaybachUiState.Success<List<SpotifyTrack>> -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp)
@@ -41,7 +44,10 @@ fun SearchScreen(repository: SpotifyRepository) {
                     items(tracks.data) { track ->
                         TrackRow(
                             track = track,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            onPlay = { uri ->
+                                appRemote?.play(uri)
+                            }
                         )
                     }
                 }
@@ -57,7 +63,7 @@ fun SearchScreen(repository: SpotifyRepository) {
             is MaybachUiState.Loading -> {
                 Text("Buscando...", color = TextSecondary, modifier = Modifier.fillMaxWidth())
             }
-            is MaybachUiState.Success -> {
+            is MaybachUiState.Success<List<SpotifyAlbum>> -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp)

@@ -160,7 +160,7 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
                 val profileState = repository.userProfile.value
  
                 when (profileState) {
-                    is MaybachUiState.Success -> {
+                    is MaybachUiState.Success<SpotifyUserProfile?> -> {
                         val profile = profileState.data
                         _uiState.value = _uiState.value.copy(
                             status = AuthStatus.CONNECTED,
@@ -217,7 +217,7 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
                 repository.loadUserProfile()
                 val profileState = repository.userProfile.value
  
-                if (profileState is MaybachUiState.Success) {
+                if (profileState is MaybachUiState.Success<SpotifyUserProfile?>) {
                     val profile = profileState.data
                     _uiState.value = _uiState.value.copy(
                         status = AuthStatus.CONNECTED,

@@ -6,10 +6,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.spotifast.data.*
 import com.spotifast.ui.components.*
 import com.spotifast.ui.theme.*
@@ -55,7 +55,7 @@ fun HomeScreen(repository: SpotifyRepository) {
                 is MaybachUiState.Loading -> {
                     Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
                 }
-                is MaybachUiState.Success -> {
+                is MaybachUiState.Success<List<SpotifyTrack>> -> {
                     MusicalRow(albums = rp.data.map { trackToAlbum(it) })
                 }
                 is MaybachUiState.Error -> {
@@ -73,7 +73,7 @@ fun HomeScreen(repository: SpotifyRepository) {
                 is MaybachUiState.Loading -> {
                     Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
                 }
-                is MaybachUiState.Success -> {
+                is MaybachUiState.Success<List<SpotifyAlbum>> -> {
                     MusicalRow(albums = sa.data.map { albumToAlbum(it) })
                 }
                 is MaybachUiState.Error -> {
@@ -91,7 +91,7 @@ fun HomeScreen(repository: SpotifyRepository) {
                 is MaybachUiState.Loading -> {
                     Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
                 }
-                is MaybachUiState.Success -> {
+                is MaybachUiState.Success<List<SpotifyPlaylist>> -> {
                     MusicalRow(albums = pl.data.map { playlistToAlbum(it) })
                 }
                 is MaybachUiState.Error -> {

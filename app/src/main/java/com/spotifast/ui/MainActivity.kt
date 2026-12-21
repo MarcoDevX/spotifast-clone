@@ -24,8 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spotifast.BuildConfig
 import com.spotifast.data.SpotifyAppRemoteManager
-import com.spotifast.data.SpotifyAuth
 import com.spotifast.data.SpotifyRepository
+import com.spotifast.data.SPOTIFY_REDIRECT_URI
 import com.spotifast.ui.components.BottomNavigation
 import com.spotifast.ui.components.MiniPlayer
 import com.spotifast.ui.screens.home.HomeScreen
@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         SpotifyAppRemoteManager(
             context = applicationContext,
             clientId = BuildConfig.SPOTIFY_CLIENT_ID,
-            redirectUri = SpotifyAuth.SPOTIFY_REDIRECT_URI
+            redirectUri = SPOTIFY_REDIRECT_URI
         )
     }
 
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.padding(paddingValues)) {
                         when (selectedIndex) {
                             0 -> HomeScreen(repository = repository)
-                            1 -> SearchScreen(repository = repository)
+                            1 -> SearchScreen(repository = repository, appRemote = appRemote)
                             2 -> LibraryScreen(repository = repository)
                             3 -> SettingsScreen()
                         }

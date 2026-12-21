@@ -95,7 +95,7 @@ class SpotifyAppRemoteManager(
 
         val subscription = appRemote.playerApi.subscribeToPlayerState { state ->
             try {
-                offer(state)
+                trySend(state)
             } catch (e: Exception) {
                 // El canal está cerrado o suspendido; ignorar.
             }
@@ -104,7 +104,7 @@ class SpotifyAppRemoteManager(
         awaitClose {
             // Cancelar suscripción al cerrar el flujo
             try {
-                appRemote.playerApi.unsubscribeFromPlayerState(subscription)
+                appRemote.playerApi.cancelSubscription(subscription)
             } catch (e: Exception) {
                 // Ignorar al cerrar
             }

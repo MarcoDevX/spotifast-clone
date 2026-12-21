@@ -29,8 +29,9 @@ fun AlbumCard(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val painter = if (album.imageUrl != null) {
+            val context = LocalContext.current
             rememberImagePainter(
-                request = coil.request.ImageRequest.Builder(localContext)
+                request = ImageRequest.Builder(context)
                     .data(album.imageUrl)
                     .build()
             )

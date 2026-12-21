@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.*
@@ -37,7 +37,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
             is MaybachUiState.Loading -> {
                 Text("Cargando playlists...", color = TextSecondary)
             }
-            is MaybachUiState.Success -> {
+            is MaybachUiState.Success<List<SpotifyPlaylist>> -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp)
@@ -67,7 +67,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
             is MaybachUiState.Loading -> {
                 Text("Cargando álbumes...", color = TextSecondary)
             }
-            is MaybachUiState.Success -> {
+            is MaybachUiState.Success<List<SpotifyAlbum>> -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp)
@@ -92,7 +92,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
         }
 
         when (val profile = uiState.userProfile) {
-            is MaybachUiState.Success -> {
+            is MaybachUiState.Success<SpotifyUserProfile?> -> {
                 if (profile.data != null) {
                     SectionTitle(title = "Perfil")
                     Text(

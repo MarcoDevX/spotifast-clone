@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.SpotifyTrack
 import com.spotifast.ui.theme.TextPrimary
@@ -16,12 +17,13 @@ import com.spotifast.ui.theme.TextSecondary
 @Composable
 fun TrackRow(
     track: SpotifyTrack,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPlay: (String) -> Unit = {}
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = { /* TODO: reproducir pista */ }),
+            .clickable(onClick = { onPlay(track.uri) }),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
