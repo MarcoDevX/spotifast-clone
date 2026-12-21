@@ -64,7 +64,7 @@ jobs:
           echo "debuggable: $DEBUGGABLE"
 
           [ "$APP_ID" = "com.spotifast" ] || { echo "Wrong applicationId: $APP_ID"; exit 1; }
-          [ "$VER_CODE" = "2" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
+          [ "$VER_CODE" = "3" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
           [ "$DEBUGGABLE" = "false" ] || { echo "APK is debuggable"; exit 1; }
 
       - name: Upload signed APK

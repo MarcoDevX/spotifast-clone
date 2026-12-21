@@ -15,7 +15,7 @@ android {
         applicationId "com.spotifast"
         minSdk 24
         targetSdk 34
-        versionCode 2
+        versionCode 3
         versionName "1.0"
         buildConfigField "String", "SPOTIFY_CLIENT_ID", "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\""
         
