@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.mutableBooleanStateOf
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,7 +25,7 @@ fun SettingsScreen() {
     val uiState by viewModel.uiState.collectAsState()
  
     // Procesar callback de autenticación cuando regrese de Spotify
-    var callbackProcessed by remember { mutableBooleanStateOf(false) }
+    var callbackProcessed by remember { mutableStateOf(false) }
  
     LaunchedEffect(Unit) {
         // Al entrar a la pantalla, verificar si hay un callback pendiente de autenticación
@@ -92,12 +92,12 @@ fun SettingsScreen() {
  
                     AuthStatus.WAITING_AUTHORIZATION -> {
                         Text("Esperando autorización en el navegador...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                        CircularProgressIndicator(color = PrimaryColor)
+                        CircularProgressIndicator(color = AccentColor)
                     }
  
                     AuthStatus.CONNECTING -> {
                         Text("Verificando tu cuenta de Spotify...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                        CircularProgressIndicator(color = PrimaryColor)
+                        CircularProgressIndicator(color = AccentColor)
                     }
  
                     AuthStatus.CONNECTED -> {
@@ -135,7 +135,7 @@ fun SettingsScreen() {
                 uiState.success?.let { success ->
                     Text(
                         success,
-                        color = PrimaryColor,
+                        color = AccentColor,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

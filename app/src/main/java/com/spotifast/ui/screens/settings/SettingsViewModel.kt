@@ -31,7 +31,7 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
     private val tokenStore = SecureTokenStore(context)
     private val repository = SpotifyRepository(tokenStore)
  
-    private val _uiState = androidx.lifecycle.MutableStateFlow<SettingsUiState>(SettingsUiState())
+    private val _uiState = MutableStateFlow<SettingsUiState>(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
  
     fun saveClientId(clientId: String) {
