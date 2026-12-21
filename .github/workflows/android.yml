@@ -19,10 +19,13 @@ jobs:
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
     - name: Decode Keystore
+      env:
+        KEYSTORE_BASE64: ${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}
       run: |
-        printf '%s' "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/spotifast-release-v2.p12
+        if [ -z "$KEYSTORE_BASE64" ]; then echo "Base64 secret empty"; exit 1; fi
+        printf '%s' "$KEYSTORE_BASE64" | base64 --decode > ${{ runner.temp }}/spotifast-release-v2.p12
         [ -s ${{ runner.temp }}/spotifast-release-v2.p12 ] || { echo "Keystore empty"; exit 1; }
-        keytool -list -keystore ${{ runner.temp }}/spotifast-release-v2.p12 -storetype PKCS12 -storepass ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }} -alias spotifast || { echo "Keystore invalid or alias missing"; exit 1; }
+        keytool -list -keystore ${{ runner.temp }}/spotifast-release-v2.p12 -storetype PKCS12 -storepass "${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}" -alias spotifast || { echo "Keystore invalid or alias missing"; exit 1; }
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Build and Sign Release APK
