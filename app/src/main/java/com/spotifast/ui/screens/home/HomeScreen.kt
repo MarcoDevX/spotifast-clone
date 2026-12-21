@@ -126,7 +126,7 @@ fun HighlightedCard() {
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         colors = listOf(
                             androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.ui.graphics.Color(DarkBackground.red, DarkBackground.green, DarkBackground.blue, 0.95f)
+                            DarkBackground
                         )
                     )
                 )
