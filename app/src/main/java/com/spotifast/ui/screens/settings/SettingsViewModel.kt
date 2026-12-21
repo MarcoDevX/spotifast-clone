@@ -9,6 +9,23 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.spotifast.data.*
  
+data class SettingsUiState(
+    val clientId: String = "",
+    val status: AuthStatus = AuthStatus.DISCONNECTED,
+    val profile: SpotifyUserProfile? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val success: String? = null
+)
+
+enum class AuthStatus {
+    DISCONNECTED,
+    WAITING_AUTHORIZATION,
+    CONNECTING,
+    CONNECTED,
+    ERROR
+}
+
 class SettingsViewModel(private val context: Context) : ViewModel() {
     private val tokenStore = SecureTokenStore(context)
     private val repository = SpotifyRepository(tokenStore)
@@ -224,22 +241,5 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
         tokenStore.clear()
         repository.logout()
         _uiState.value = SettingsUiState()
-    }
- 
-    data class SettingsUiState(
-        val clientId: String = "",
-        val status: AuthStatus = AuthStatus.DISCONNECTED,
-        val profile: SpotifyUserProfile? = null,
-        val loading: Boolean = false,
-        val error: String? = null,
-        val success: String? = null
-    )
- 
-    enum class AuthStatus {
-        DISCONNECTED,
-        WAITING_AUTHORIZATION,
-        CONNECTING,
-        CONNECTED,
-        ERROR
     }
 }
