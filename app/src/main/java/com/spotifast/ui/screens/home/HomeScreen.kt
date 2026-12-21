@@ -118,7 +118,7 @@ fun HighlightedCard() {
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            DarkBackground.copy(alpha = 0.95f)
+                            Color(DarkBackground.red, DarkBackground.green, DarkBackground.blue, 0.95f)
                         )
                     )
                 )
