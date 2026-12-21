@@ -17,20 +17,53 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - name: Decode keystore
-        run: echo "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > keystore.jks
+        run: |
+          echo "${{ secrets.SPOTIFAST_KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/keystore.jks
+          chmod 600 ${{ github.workspace }}/keystore.jks
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: Build with Gradle
-        run: ./gradlew clean assembleRelease
+        run: ./gradlew clean assembleRelease --no-daemon --max-workers=2
         env:
-          RELEASE_STORE_FILE: keystore.jks
+          RELEASE_STORE_FILE: ${{ github.workspace }}/keystore.jks
           RELEASE_STORE_PASSWORD: ${{ secrets.SPOTIFAST_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.SPOTIFAST_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.SPOTIFAST_KEY_PASSWORD }}
-      - name: Verify APK signature
-        run: apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
-      - name: Check applicationId and versionCode
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+      - name: Cleanup keystore
+        if: always()
+        run: rm -f ${{ github.workspace }}/keystore.jks
+      - name: Validate APK
         run: |
-          echo "applicationId: com.spotifast"
-          echo "versionCode: 2"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "APK missing or empty"; exit 1; }
+          echo "APK size: $(stat -c%s "$APK") bytes"
+
+          # Verify signature
+          apksigner verify --print-certs "$APK"
+
+          # Inspect real package info via aapt2 (no hardcoded values)
+          AAPT2="$(find "$ANDROID_HOME" "$ANDROID_SDK_ROOT" /opt -name aapt2 -type f 2>/dev/null | sort | tail -1)"
+          test -n "$AAPT2" || { echo "aapt2 not found"; exit 1; }
+          PACKAGE_INFO="$("$AAPT2" dump badging "$APK")"
+          echo "$PACKAGE_INFO" | grep -E '^package:'
+
+          APP_ID="$(echo "$PACKAGE_INFO" | grep -oP 'name="\K[^"]+')"
+          VER_CODE="$(echo "$PACKAGE_INFO" | grep -oP 'versionCode="\K[^"]+')"
+          DEBUGGABLE="$(echo "$PACKAGE_INFO" | grep -oP 'debuggable="\K[^"]+')"
+
+          echo "applicationId: $APP_ID"
+          echo "versionCode: $VER_CODE"
+          echo "debuggable: $DEBUGGABLE"
+
+          [ "$APP_ID" = "com.spotifast" ] || { echo "Wrong applicationId: $APP_ID"; exit 1; }
+          [ "$VER_CODE" = "2" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
+          [ "$DEBUGGABLE" = "false" ] || { echo "APK is debuggable"; exit 1; }
+
+          # SHA-1 fingerprint (no passwords/secrets printed)
+          CERTS="$(apksigner verify --print-certs "$APK" 2>&1)"
+          echo "$CERTS" | grep -i 'SHA-1 digest:' || true
+
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
