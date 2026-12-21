@@ -1,5 +1,7 @@
 package com.spotifast.ui.screens.settings
-
+ 
+import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,30 +13,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.*
+import com.spotifast.ui.MainActivity
 import com.spotifast.ui.theme.*
-import kotlinx.coroutines.launch
-
+ 
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    
-    // Asumiendo la existencia de estas clases configuradas
-    val tokenStore = remember { SecureTokenStore(context) }
-    val repository = remember { SpotifyRepository(tokenStore) }
-    
-    var clientId by remember { mutableStateOf(tokenStore.getClientId() ?: "") }
-    var isAuthenticated by remember { mutableStateOf(repository.isAuthenticated()) }
-    var userProfile by remember { mutableStateOf<SpotifyUserProfile?>(null) }
-    
-    LaunchedEffect(isAuthenticated) {
-        if (isAuthenticated) {
-            repository.loadUserProfile()
-            // Asumiendo que MaybachUiState se maneja o se expone directamente
-            // Para simplificar, asumiremos que esto actualiza la UI
+    val activity = context as MainActivity
+    val viewModel: SettingsViewModel = remember { SettingsViewModel(context) }
+    val uiState by viewModel.uiState.collectAsState()
+ 
+    // Procesar callback de autenticación cuando regrese de Spotify
+    var callbackProcessed by remember { mutableBooleanStateOf(false) }
+ 
+    LaunchedEffect(Unit) {
+        // Al entrar a la pantalla, verificar si hay un callback pendiente de autenticación
+        val pending = activity.consumePendingAuth()
+        if (pending != null) {
+            viewModel.handleAuthCallback(
+                code = pending.code,
+                state = pending.state,
+                error = pending.error,
+                errorDescription = pending.errorDescription
+            )
+            callbackProcessed = true
         }
     }
-
+ 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = DarkBackground
@@ -47,10 +52,10 @@ fun SettingsScreen() {
         ) {
             Text("Ajustes", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
             Spacer(modifier = Modifier.height(24.dp))
-            
+ 
             Text("Cuenta e integraciones", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
             Spacer(modifier = Modifier.height(16.dp))
-            
+ 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -59,12 +64,11 @@ fun SettingsScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Spotify", color = TextPrimary, style = MaterialTheme.typography.titleSmall)
-                
+ 
                 OutlinedTextField(
-                    value = clientId,
-                    onValueChange = { 
-                        clientId = it
-                        tokenStore.saveClientId(it) 
+                    value = uiState.clientId,
+                    onValueChange = {
+                        viewModel.saveClientId(it)
                     },
                     label = { Text("Client ID", color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(),
@@ -73,37 +77,66 @@ fun SettingsScreen() {
                         unfocusedTextColor = TextPrimary
                     )
                 )
-                
-                if (isAuthenticated) {
-                    Button(
-                        onClick = { 
-                            repository.logout()
-                            isAuthenticated = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Desconectar de Spotify")
+ 
+                when (uiState.status) {
+                    SettingsViewModel.AuthStatus.DISCONNECTED -> {
+                        Button(
+                            onClick = { viewModel.startSpotifyAuth() },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = uiState.clientId.isNotEmpty()
+                        ) {
+                            Text("Conectar con Spotify")
+                        }
                     }
-                } else {
-                    Button(
-                        onClick = {
-                            val verifier = SpotifyAuthService.generateCodeVerifier()
-                            val challenge = SpotifyAuthService.generateCodeChallenge(verifier)
-                            val state = SpotifyAuthService.generateState()
-                            val authUrl = SpotifyAuthManager.getAuthUrl(
-                                clientId = clientId.ifEmpty { SPOTIFY_CLIENT_ID },
-                                redirectUri = SPOTIFY_REDIRECT_URI,
-                                scopes = SPOTIFY_SCOPES,
-                                codeChallenge = challenge,
-                                state = state
-                            )
-                            SpotifyAuthManager.initiateAuth(context, authUrl)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = clientId.isNotEmpty() || SPOTIFY_CLIENT_ID.isNotEmpty()
-                    ) {
-                        Text("Conectar con Spotify")
+ 
+                    SettingsViewModel.AuthStatus.WAITING_AUTHORIZATION -> {
+                        Text("Esperando autorización en el navegador...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        CircularProgressIndicator(color = PrimaryColor)
                     }
+ 
+                    SettingsViewModel.AuthStatus.CONNECTING -> {
+                        Text("Verificando tu cuenta de Spotify...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        CircularProgressIndicator(color = PrimaryColor)
+                    }
+ 
+                    SettingsViewModel.AuthStatus.CONNECTED -> {
+                        Text(
+                            "Conectado como ${uiState.profile?.displayName ?: uiState.profile?.id ?: "usuario"}",
+                            color = TextPrimary,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = { viewModel.logout() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Desconectar de Spotify")
+                        }
+                    }
+ 
+                    SettingsViewModel.AuthStatus.ERROR -> {
+                        Text(
+                            uiState.error ?: "Error desconocido",
+                            color = androidx.compose.ui.graphics.Color.Red,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = {
+                                viewModel.saveClientId(uiState.clientId)
+                                viewModel.startSpotifyAuth()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Volver a intentar")
+                        }
+                    }
+                }
+ 
+                uiState.success?.let { success ->
+                    Text(
+                        success,
+                        color = PrimaryColor,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }

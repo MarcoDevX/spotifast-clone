@@ -30,6 +30,16 @@ import com.spotifast.ui.theme.DarkBackground
 import com.spotifast.ui.theme.SpotifastTheme
  
 class MainActivity : ComponentActivity() {
+    // Datos pendientes del callback de autenticación de Spotify
+    var pendingAuthCode: String? = null
+        private set
+    var pendingAuthState: String? = null
+        private set
+    var pendingAuthError: String? = null
+        private set
+    var pendingAuthErrorDescription: String? = null
+        private set
+ 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
@@ -77,9 +87,35 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         val data = intent?.data
         if (data != null && data.scheme == "maybach-auth" && data.host == "spotify-callback") {
-            val code = data.getQueryParameter("code")
-            val state = data.getQueryParameter("state")
-            // TODO: Procesar code y state para intercambiar por tokens (Fase 2)
+            pendingAuthCode = data.getQueryParameter("code")
+            pendingAuthState = data.getQueryParameter("state")
+            pendingAuthError = data.getQueryParameter("error")
+            pendingAuthErrorDescription = data.getQueryParameter("error_description")
         }
     }
+ 
+    /** Consume y limpia los datos pendientes del callback. */
+    fun consumePendingAuth(): AuthCallbackData? {
+        if (pendingAuthCode == null && pendingAuthState == null && pendingAuthError == null) {
+            return null
+        }
+        val data = AuthCallbackData(
+            code = pendingAuthCode,
+            state = pendingAuthState,
+            error = pendingAuthError,
+            errorDescription = pendingAuthErrorDescription
+        )
+        pendingAuthCode = null
+        pendingAuthState = null
+        pendingAuthError = null
+        pendingAuthErrorDescription = null
+        return data
+    }
 }
+ 
+data class AuthCallbackData(
+    val code: String?,
+    val state: String?,
+    val error: String?,
+    val errorDescription: String?
+)

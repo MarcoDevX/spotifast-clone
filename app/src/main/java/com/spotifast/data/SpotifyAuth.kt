@@ -1,21 +1,23 @@
 package com.spotifast.data
-
+ 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.util.concurrent.TimeUnit
 import com.spotifast.BuildConfig
-
+ 
 const val SPOTIFY_AUTH_PREF = "spotify_auth_pref"
 const val KEY_ACCESS_TOKEN = "access_token"
 const val KEY_REFRESH_TOKEN = "refresh_token"
 const val KEY_EXPIRES_AT = "expires_at"
 const val KEY_CLIENT_ID = "client_id"
-
+const val KEY_CODE_VERIFIER = "code_verifier"
+const val KEY_STATE = "state"
+ 
 val SPOTIFY_CLIENT_ID: String
     get() = BuildConfig.SPOTIFY_CLIENT_ID
-
+ 
 const val SPOTIFY_REDIRECT_URI = "maybach-auth://spotify-callback"
 val SPOTIFY_SCOPES = listOf(
     "user-read-private",
@@ -25,7 +27,7 @@ val SPOTIFY_SCOPES = listOf(
     "user-top-read",
     "app-remote-control"
 ).joinToString(" ")
-
+ 
 class SecureTokenStore(private val context: Context) {
     private val preferences: SharedPreferences by lazy {
         val masterKey = MasterKey.Builder(context)
@@ -39,7 +41,7 @@ class SecureTokenStore(private val context: Context) {
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
     }
-
+ 
     fun saveTokens(accessToken: String, refreshToken: String?, expiresInSeconds: Long) {
         val expiresAt = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(expiresInSeconds)
         preferences.edit()
@@ -48,20 +50,30 @@ class SecureTokenStore(private val context: Context) {
             .putLong(KEY_EXPIRES_AT, expiresAt)
             .apply()
     }
-
+ 
     fun getAccessToken(): String? = preferences.getString(KEY_ACCESS_TOKEN, null)
     fun getRefreshToken(): String? = preferences.getString(KEY_REFRESH_TOKEN, null)?.takeIf { it.isNotEmpty() }
     fun getExpiresAt(): Long = preferences.getLong(KEY_EXPIRES_AT, 0)
-
+ 
     fun isTokenExpired(): Boolean = getExpiresAt() <= System.currentTimeMillis() + 60_000
-
+ 
     fun clear() {
         preferences.edit().clear().apply()
     }
-
+ 
+    fun saveAuthRequest(codeVerifier: String, state: String) {
+        preferences.edit()
+            .putString(KEY_CODE_VERIFIER, codeVerifier)
+            .putString(KEY_STATE, state)
+            .apply()
+    }
+ 
+    fun getCodeVerifier(): String? = preferences.getString(KEY_CODE_VERIFIER, null)
+    fun getState(): String? = preferences.getString(KEY_STATE, null)
+ 
     fun saveClientId(clientId: String) {
         preferences.edit().putString(KEY_CLIENT_ID, clientId).apply()
     }
-
+ 
     fun getClientId(): String? = preferences.getString(KEY_CLIENT_ID, null)
 }
