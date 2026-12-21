@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -24,8 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotifast.ui.theme.GlassSurface
 import com.spotifast.ui.theme.TextSecondary
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 
 @Composable
 fun BottomNavigation(modifier: Modifier = Modifier) {
@@ -44,7 +43,6 @@ fun BottomNavigation(modifier: Modifier = Modifier) {
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(GlassSurface)
-            .blur(10.dp) // Glassmorphism effect
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically

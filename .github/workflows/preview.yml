@@ -2,7 +2,7 @@ name: Android Preview Build
 
 on:
   push:
-    branches: [ main, ui-refresh-v1, ui-refresh-v2 ]
+    branches: [ main, ui-refresh-v1, ui-refresh-v2, ui-refresh-v2.1 ]
   pull_request:
     branches: [ main ]
 
