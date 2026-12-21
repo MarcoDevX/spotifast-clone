@@ -7,13 +7,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.localContentAlpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotifast.ui.theme.GlassSurface
@@ -53,14 +53,14 @@ fun BottomNavigation(modifier: Modifier = Modifier) {
 
 private data class NavItem(
     val label: String,
-    val icon: androidx.compose.material.icons.Icons.Default,
+    val icon: ImageVector,
     val selected: Boolean
 )
 
 @Composable
 private fun BottomNavItem(
     label: String,
-    icon: androidx.compose.material.icons.Icons.Default,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit
 ) {
