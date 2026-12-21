@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -171,7 +172,7 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
                     is MaybachUiState.Error -> {
                         _uiState.value = _uiState.value.copy(
                             status = AuthStatus.DISCONNECTED,
-                            error = profileState.error ?: "Error cargando el perfil de Spotify"
+                            error = profileState.message ?: "Error cargando el perfil de Spotify"
                         )
                     }
                     else -> {
