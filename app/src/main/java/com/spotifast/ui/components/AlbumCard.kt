@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,8 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.spotifast.ui.theme.AccentColor
-import com.spotifast.ui.theme.SpotifastTheme
+import com.spotifast.ui.theme.SurfaceColor
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
 
@@ -34,8 +35,8 @@ fun AlbumCard(
             modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = title, style = SpotifastTheme.typography.headlineSmall, color = TextPrimary)
-            Text(text = artist, style = SpotifastTheme.typography.bodyMedium, color = TextSecondary)
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+            Text(text = artist, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         }
     }
 }

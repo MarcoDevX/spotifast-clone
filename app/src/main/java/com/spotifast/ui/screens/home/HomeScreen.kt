@@ -1,9 +1,10 @@
 package com.spotifast.ui.screens.home
 
-import androidx.compose.foundation.Column
-import androidx.compose.foundation.LazyColumn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -28,22 +29,28 @@ fun HomeScreen() {
             ) {
                 Header()
                 SearchBar()
-                SectionTitle(text = "Novedades")
+                SectionTitle(title = "Novedades")
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().height(240.dp)
                 ) {
                     items(DemoAlbums) { album ->
-                        AlbumCard(title = album.title, artist = album.artist)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                        AlbumCard(
+                            title = album.title,
+                            artist = album.artist,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                 }
-                SectionTitle(text = "Reproducciones recientes")
+                SectionTitle(title = "Reproducciones recientes")
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().height(240.dp)
                 ) {
                     items(DemoAlbums) { album ->
-                        AlbumCard(title = album.title, artist = album.artist)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                        AlbumCard(
+                            title = album.title,
+                            artist = album.artist,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                 }
                 MiniPlayer()
