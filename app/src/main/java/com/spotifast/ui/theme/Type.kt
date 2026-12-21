@@ -26,18 +26,18 @@ val SpotifastTypography = Typography(
     ),
     titleMedium = TextStyle(
         fontSize = 16.sp,
-        fontWeight = FontWeight.Regular
+        fontWeight = FontWeight.Normal
     ),
     bodyLarge = TextStyle(
         fontSize = 16.sp,
-        fontWeight = FontWeight.Regular
+        fontWeight = FontWeight.Normal
     ),
     bodyMedium = TextStyle(
         fontSize = 14.sp,
-        fontWeight = FontWeight.Regular
+        fontWeight = FontWeight.Normal
     ),
     labelLarge = TextStyle(
         fontSize = 14.sp,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.Normal
     )
 )

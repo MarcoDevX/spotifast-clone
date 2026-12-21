@@ -1,5 +1,7 @@
 package com.spotifast.data
 
+import com.spotifast.R
+
 data class Album(
     val id: Int,
     val title: String,
@@ -26,15 +28,15 @@ val DemoAlbums = listOf(
 )
 
 val DemoRecentlyPlayed = listOf(
-    Album(1, "Midnight Vibes", "Luna"),
-    Album(3, "Quiet Storm", "Deep Soul"),
-    Album(5, "Velvet Hours", "Deep Soul")
+    Album(1, "Midnight Vibes", "Luna", imageResource = R.drawable.album_midnight_vibes),
+    Album(3, "Quiet Storm", "Deep Soul", imageResource = R.drawable.album_quiet_storm),
+    Album(5, "Velvet Hours", "Deep Soul", imageResource = R.drawable.album_velvet_hours)
 )
 
 val DemoRecommended = listOf(
-    Album(2, "Electric Dreams", "Neon Pulse"),
-    Album(4, "Neon Nights", "Luna"),
-    Album(6, "Static Waves", "Neon Pulse")
+    Album(2, "Electric Dreams", "Neon Pulse", imageResource = R.drawable.album_electric_dreams),
+    Album(4, "Neon Nights", "Luna", imageResource = R.drawable.album_neon_nights),
+    Album(6, "Static Waves", "Neon Pulse", imageResource = R.drawable.album_velvet_hours)
 )
 
 val DemoNowPlaying = Song(
