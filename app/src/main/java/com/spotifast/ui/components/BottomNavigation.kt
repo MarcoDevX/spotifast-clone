@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,8 +23,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotifast.ui.theme.GlassSurface
-import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 
 @Composable
 fun BottomNavigation(modifier: Modifier = Modifier) {
@@ -42,9 +42,11 @@ fun BottomNavigation(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .background(GlassSurface, RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(GlassSurface)
+            .blur(10.dp) // Glassmorphism effect
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEachIndexed { index, item ->
@@ -76,7 +78,7 @@ private fun BottomNavItem(
             .clickable(onClick = onClick)
             .size(48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = icon,

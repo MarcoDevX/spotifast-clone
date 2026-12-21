@@ -28,6 +28,7 @@ import com.spotifast.data.DemoNowPlaying
 import com.spotifast.ui.theme.GlassSurface
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
+import androidx.compose.ui.draw.blur
 
 @Composable
 fun MiniPlayer(modifier: Modifier = Modifier) {
@@ -37,11 +38,12 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(72.dp)
-            .background(GlassSurface)
             .clip(RoundedCornerShape(20.dp))
+            .background(GlassSurface)
+            .blur(10.dp) // Glassmorphism effect
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Artwork thumbnail
         Image(
@@ -74,7 +76,7 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
 
         Row(
             modifier = Modifier.padding(start = 12.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { isPlaying = !isPlaying }) {

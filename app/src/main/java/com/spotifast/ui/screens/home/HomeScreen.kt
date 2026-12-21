@@ -1,11 +1,9 @@
 package com.spotifast.ui.screens.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +15,7 @@ import com.spotifast.R
 import com.spotifast.data.*
 import com.spotifast.ui.components.AlbumCard
 import com.spotifast.ui.components.BottomNavigation
+import com.spotifast.ui.components.EditorialHighlight
 import com.spotifast.ui.components.Header
 import com.spotifast.ui.components.MiniPlayer
 import com.spotifast.ui.components.SearchBar
@@ -43,14 +42,15 @@ fun HomeScreen() {
                     SearchBar(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                     )
+
                 }
 
-                // Highlighted section
+                // Highlighted section — editorial composition
                 item {
                     SectionTitle(title = "Destacado")
                 }
                 item {
-                    HighlightedCard()
+                    EditorialHighlight()
                 }
 
                 // Novedades — horizontal musical section
@@ -78,8 +78,10 @@ fun HomeScreen() {
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    MiniPlayer(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
+                    MiniPlayer(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                    )
                     BottomNavigation(
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
                     )
@@ -99,60 +101,6 @@ fun MusicalRow(albums: List<Album>) {
             AlbumCard(
                 album = album,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun HighlightedCard() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(260.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(24.dp))
-    ) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.album_midnight_vibes),
-            contentDescription = "Portada destacada: Midnight Vibes",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
-        // Glass gradient overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(
-                            androidx.compose.ui.graphics.Color.Transparent,
-                            DarkBackground
-                        )
-                    )
-                )
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Text(
-                text = "Destacado",
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                color = androidx.compose.ui.graphics.Color(1f, 1f, 1f, 0.7f)
-            )
-            Text(
-                text = "Midnight Vibes",
-                style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
-                color = androidx.compose.ui.graphics.Color.White,
-                maxLines = 2
-            )
-            Text(
-                text = "por Luna",
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                color = androidx.compose.ui.graphics.Color(1f, 1f, 1f, 0.8f)
             )
         }
     }

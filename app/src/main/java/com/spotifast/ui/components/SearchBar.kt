@@ -1,32 +1,54 @@
 package com.spotifast.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spotifast.ui.theme.SurfaceColor
+import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchBar(modifier: Modifier = Modifier) {
-    Box(
+fun SearchBar(
+    modifier: Modifier = Modifier,
+    onSearch: (String) -> Unit = {}
+) {
+    var query by remember { mutableStateOf("") }
+
+    TextField(
+        value = query,
+        onValueChange = {
+            query = it
+            onSearch(it)
+        },
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(48.dp)
-            .background(SurfaceColor, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp)),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = "Buscar música...",
-            modifier = Modifier.padding(start = 20.dp),
-            color = TextSecondary
-        )
-    }
+            .height(56.dp),
+        placeholder = { Text("Buscar música, artistas...", color = TextSecondary) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = "Buscar",
+                tint = TextSecondary
+            )
+        },
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = SurfaceColor,
+            unfocusedContainerColor = SurfaceColor,
+            disabledContainerColor = SurfaceColor,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            focusedTextColor = TextPrimary,
+            unfocusedTextColor = TextPrimary
+        ),
+        shape = RoundedCornerShape(24.dp),
+        singleLine = true
+    )
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.spotifast.ui.theme.SurfaceColor
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
@@ -22,13 +23,14 @@ fun Header(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = "Spotifast",
-            style = androidx.compose.material3.MaterialTheme.typography.displayLarge,
+            style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
             color = TextPrimary,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 2.dp),
+            fontSize = 26.sp
         )
         Text(
             text = "Buenos días, Marcos",
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
             color = TextSecondary
         )
     }
