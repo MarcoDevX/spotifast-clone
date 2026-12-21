@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         applicationId "com.spotifast"
+        applicationIdSuffix ".preview"
         minSdk 24
         targetSdk 34
         versionCode 1
