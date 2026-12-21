@@ -39,18 +39,25 @@ jobs:
           test -s "$APK" || { echo "APK missing or empty"; exit 1; }
           echo "APK size: $(stat -c%s "$APK") bytes"
 
+          # Find Android SDK tools
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
+          APK_ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort | tail -1)"
+          [ -n "$APKSIGNER" ] || { echo "apksigner not found"; exit 1; }
+          [ -n "$APK_ANALYZER" ] || { echo "apkanalyzer not found"; exit 1; }
+
           # Verify signature
-          apksigner verify --print-certs "$APK"
+          echo "Verifying signature..."
+          CERTS="$("$APKSIGNER" verify --print-certs "$APK")"
+          echo "$CERTS"
+          echo "$CERTS" | grep -q "Signer #1 certificate SHA-1 digest:"
+          echo "$CERTS" | grep -q "Signer #1 certificate SHA-256 digest:"
 
-          # Inspect real package info via aapt2 (no hardcoded values)
-          AAPT2="$(find "$ANDROID_HOME" "$ANDROID_SDK_ROOT" /opt -name aapt2 -type f 2>/dev/null | sort | tail -1)"
-          test -n "$AAPT2" || { echo "aapt2 not found"; exit 1; }
-          PACKAGE_INFO="$("$AAPT2" dump badging "$APK")"
-          echo "$PACKAGE_INFO" | grep -E '^package:'
-
-          APP_ID="$(echo "$PACKAGE_INFO" | grep -oP 'name="\K[^"]+')"
-          VER_CODE="$(echo "$PACKAGE_INFO" | grep -oP 'versionCode="\K[^"]+')"
-          DEBUGGABLE="$(echo "$PACKAGE_INFO" | grep -oP 'debuggable="\K[^"]+')"
+          # Package inspection
+          echo "Inspecting manifest..."
+          APP_ID="$("$APK_ANALYZER" manifest application-id "$APK")"
+          VER_CODE="$("$APK_ANALYZER" manifest version-code "$APK")"
+          DEBUGGABLE="$("$APK_ANALYZER" manifest debuggable "$APK")"
 
           echo "applicationId: $APP_ID"
           echo "versionCode: $VER_CODE"
@@ -59,10 +66,6 @@ jobs:
           [ "$APP_ID" = "com.spotifast" ] || { echo "Wrong applicationId: $APP_ID"; exit 1; }
           [ "$VER_CODE" = "2" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
           [ "$DEBUGGABLE" = "false" ] || { echo "APK is debuggable"; exit 1; }
-
-          # SHA-1 fingerprint (no passwords/secrets printed)
-          CERTS="$(apksigner verify --print-certs "$APK" 2>&1)"
-          echo "$CERTS" | grep -i 'SHA-1 digest:' || true
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
