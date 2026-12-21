@@ -118,5 +118,6 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
 
     fun logout() {
         tokenStore.clear()
+        _userProfile.value = MaybachUiState.Success(null)
     }
 }
