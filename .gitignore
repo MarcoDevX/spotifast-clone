@@ -4,6 +4,7 @@
 *.p12
 *.base64
 app/build/
+build/
 .gradle/
 local.properties
 .idea/
