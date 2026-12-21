@@ -139,7 +139,7 @@ fun HighlightedCard() {
             Text(
                 text = "Destacado",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f)
+                color = androidx.compose.ui.graphics.Color(1f, 1f, 1f, 0.7f)
             )
             Text(
                 text = "Midnight Vibes",
@@ -150,7 +150,7 @@ fun HighlightedCard() {
             Text(
                 text = "por Luna",
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f)
+                color = androidx.compose.ui.graphics.Color(1f, 1f, 1f, 0.8f)
             )
         }
     }
