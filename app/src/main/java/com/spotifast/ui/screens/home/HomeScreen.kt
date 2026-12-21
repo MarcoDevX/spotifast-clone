@@ -1,15 +1,23 @@
 package com.spotifast.ui.screens.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.spotifast.R
 import com.spotifast.data.*
 import com.spotifast.ui.components.AlbumCard
 import com.spotifast.ui.components.BottomNavigation
@@ -97,47 +105,45 @@ fun HighlightedCard() {
             .clip(RoundedCornerShape(24.dp))
     ) {
         Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.album_midnight_vibes),
+            painter = painterResource(R.drawable.album_midnight_vibes),
             contentDescription = "Portada destacada: Midnight Vibes",
             modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.foundation.layout.ContentScale.Crop
+            contentScale = ContentScale.Crop
         )
         // Glass gradient overlay
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    androidx.compose.foundation.linearGradient(
+                    Brush.verticalGradient(
                         colors = listOf(
-                            androidx.compose.ui.graphics.Color.Transparent,
+                            Color.Transparent,
                             DarkBackground.copy(alpha = 0.95f)
-                        ),
-                        start = Alignment.TopCenter,
-                        end = Alignment.BottomCenter
+                        )
                     )
                 )
         )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
-                .align(Alignment.BottomStart)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Bottom
         ) {
             Text(
                 text = "Destacado",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f)
+                color = Color.White.copy(alpha = 0.7f)
             )
             Text(
                 text = "Midnight Vibes",
                 style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = Color.White,
                 maxLines = 2
             )
             Text(
                 text = "por Luna",
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f)
             )
         }
     }

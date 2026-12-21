@@ -22,7 +22,7 @@ val DemoAlbums = listOf(
     Album(3, "Quiet Storm", "Deep Soul", imageResource = R.drawable.album_quiet_storm),
     Album(4, "Neon Nights", "Luna", imageResource = R.drawable.album_neon_nights),
     Album(5, "Velvet Hours", "Deep Soul", imageResource = R.drawable.album_velvet_hours),
-    Album(6, "Static Waves", "Neon Pulse", imageResource = R.drawable.album_static_waves)
+    Album(6, "Static Waves", "Neon Pulse", imageResource = R.drawable.album_velvet_hours)
 )
 
 val DemoRecentlyPlayed = listOf(
