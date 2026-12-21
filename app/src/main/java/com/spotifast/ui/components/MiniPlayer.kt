@@ -8,6 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -75,14 +79,14 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
         ) {
             IconButton(onClick = { isPlaying = !isPlaying }) {
                 Icon(
-                    imageVector = if (isPlaying) androidx.compose.material.icons.Icons.Default.PauseCircle else androidx.compose.material.icons.Icons.Default.PlayCircle,
+                    imageVector = if (isPlaying) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
                     contentDescription = if (isPlaying) "Pausar" else "Reproducir",
                     tint = Color.White
                 )
             }
             IconButton(onClick = { /* siguiente pista */ }) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Default.SkipNext,
+                    imageVector = Icons.Default.SkipNext,
                     contentDescription = "Siguiente",
                     tint = Color.White
                 )

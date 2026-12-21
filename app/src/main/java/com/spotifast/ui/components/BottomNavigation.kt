@@ -15,7 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotifast.ui.theme.GlassSurface
@@ -27,10 +32,10 @@ fun BottomNavigation(modifier: Modifier = Modifier) {
     var selectedIndex by remember { mutableStateOf(0) }
 
     val items = listOf(
-        NavItem(label = "Inicio", icon = androidx.compose.material.icons.Icons.Default.Home, selected = selectedIndex == 0),
-        NavItem(label = "Buscar", icon = androidx.compose.material.icons.Icons.Default.Search, selected = selectedIndex == 1),
-        NavItem(label = "Biblioteca", icon = androidx.compose.material.icons.Icons.Default.LibraryMusic, selected = selectedIndex == 2),
-        NavItem(label = "Perfil", icon = androidx.compose.material.icons.Icons.Default.Person, selected = selectedIndex == 3)
+        NavItem(label = "Inicio", icon = Icons.Default.Home, selected = selectedIndex == 0),
+        NavItem(label = "Buscar", icon = Icons.Default.Search, selected = selectedIndex == 1),
+        NavItem(label = "Biblioteca", icon = Icons.Default.LibraryMusic, selected = selectedIndex == 2),
+        NavItem(label = "Perfil", icon = Icons.Default.Person, selected = selectedIndex == 3)
     )
 
     Row(
@@ -55,14 +60,14 @@ fun BottomNavigation(modifier: Modifier = Modifier) {
 
 private data class NavItem(
     val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
     val selected: Boolean
 )
 
 @Composable
 private fun BottomNavItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit
 ) {
