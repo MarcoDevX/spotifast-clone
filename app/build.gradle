@@ -13,6 +13,7 @@ android {
         targetSdk 34
         versionCode 2
         versionName "1.0"
+        buildConfigField "String", "SPOTIFY_CLIENT_ID", "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\""
     }
 
     compileOptions {
@@ -51,6 +52,7 @@ android {
 }
 
 dependencies {
+    implementation files('libs/spotify-app-remote-release-0.8.0.aar')
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
     implementation 'androidx.activity:activity-compose:1.8.2'
@@ -58,10 +60,9 @@ dependencies {
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-extended'
-    // Spotify App Remote SDK
+
+    // Spotify Auth y Networking
     implementation 'com.spotify.android:auth:2.1.0'
-    implementation 'com.spotify.android:remote:0.7.2'
-    // Networking y Corrutinas
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
     implementation 'io.coil-kt:coil-compose:2.5.0'
