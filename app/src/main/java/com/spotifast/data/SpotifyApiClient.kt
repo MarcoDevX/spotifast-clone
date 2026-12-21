@@ -21,7 +21,6 @@ interface SpotifyApiService {
 data class SpotifyUser(val id: String, val display_name: String?)
 data class SpotifySearchResponse(val tracks: SpotifyTracks)
 data class SpotifyTracks(val items: List<SpotifyTrack>)
-/* data class SpotifyTrack removed to avoid conflict with SpotifyRepository definition */
 
 object SpotifyApiClient {
     private const val BASE_URL = "https://api.spotify.com/"
