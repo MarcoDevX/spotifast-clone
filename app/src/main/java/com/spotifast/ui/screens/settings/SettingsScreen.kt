@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableBooleanStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -79,7 +80,7 @@ fun SettingsScreen() {
                 )
  
                 when (uiState.status) {
-                    SettingsViewModel.AuthStatus.DISCONNECTED -> {
+                    AuthStatus.DISCONNECTED -> {
                         Button(
                             onClick = { viewModel.startSpotifyAuth() },
                             modifier = Modifier.fillMaxWidth(),
@@ -89,17 +90,17 @@ fun SettingsScreen() {
                         }
                     }
  
-                    SettingsViewModel.AuthStatus.WAITING_AUTHORIZATION -> {
+                    AuthStatus.WAITING_AUTHORIZATION -> {
                         Text("Esperando autorización en el navegador...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         CircularProgressIndicator(color = PrimaryColor)
                     }
  
-                    SettingsViewModel.AuthStatus.CONNECTING -> {
+                    AuthStatus.CONNECTING -> {
                         Text("Verificando tu cuenta de Spotify...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         CircularProgressIndicator(color = PrimaryColor)
                     }
  
-                    SettingsViewModel.AuthStatus.CONNECTED -> {
+                    AuthStatus.CONNECTED -> {
                         Text(
                             "Conectado como ${uiState.profile?.displayName ?: uiState.profile?.id ?: "usuario"}",
                             color = TextPrimary,
@@ -113,7 +114,7 @@ fun SettingsScreen() {
                         }
                     }
  
-                    SettingsViewModel.AuthStatus.ERROR -> {
+                    AuthStatus.ERROR -> {
                         Text(
                             uiState.error ?: "Error desconocido",
                             color = androidx.compose.ui.graphics.Color.Red,
