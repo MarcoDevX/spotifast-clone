@@ -90,8 +90,15 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadUserProfile() {
         _userProfile.value = MaybachUiState.Loading
         try {
-            // TODO: Implementar llamada real a Spotify Web API /me
-            _userProfile.value = MaybachUiState.Success(null)
+            val token = tokenStore.getAccessToken() ?: throw Exception("No token")
+            val user = SpotifyApiClient.service.getCurrentUser("Bearer $token")
+            val profile = SpotifyUserProfile(
+                id = user.id,
+                displayName = user.display_name,
+                email = null, // No solicitado en scopes
+                product = null
+            )
+            _userProfile.value = MaybachUiState.Success(profile)
         } catch (e: Exception) {
             _userProfile.value = MaybachUiState.Error(e.message ?: "Error cargando perfil")
         }
