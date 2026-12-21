@@ -1,20 +1,16 @@
-package com.maybach.data
+package com.spotifast.data
 
-// TODO: Integrar con Spotify Web API
-data class SpotifyAlbum(
-    val id: String,
-    val title: String,
-    val artist: String,
-    val imageUrl: String? = null
-)
+// Modelos unificados
+// SpotifyAlbum eliminado: duplicado con SpotifyRepository.kt
 
 data class SpotifySong(
     val id: String,
     val title: String,
     val artist: String,
-    val album: String,
-    val imageUrl: String? = null,
-    val uri: String
+    val albumName: String,
+    val albumImageUrl: String?,
+    val uri: String,
+    val durationMs: Int = 0
 )
 
 // Estructura de estados para la UI

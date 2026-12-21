@@ -7,6 +7,10 @@ android {
     namespace 'com.spotifast'
     compileSdk 34
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "com.spotifast"
         minSdk 24
@@ -14,6 +18,11 @@ android {
         versionCode 2
         versionName "1.0"
         buildConfigField "String", "SPOTIFY_CLIENT_ID", "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\""
+        
+        manifestPlaceholders = [
+            redirectSchemeName: "maybach-auth",
+            redirectHostName: "spotify-callback"
+        ]
     }
 
     compileOptions {
@@ -52,7 +61,7 @@ android {
 }
 
 dependencies {
-    implementation files('libs/spotify-app-remote-release-0.8.0.aar')
+    implementation fileTree(dir: 'libs', include: ['*.aar'])
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
     implementation 'androidx.activity:activity-compose:1.8.2'
@@ -62,8 +71,8 @@ dependencies {
     implementation 'androidx.compose.material:material-icons-extended'
 
     // Spotify Auth y Networking
-    implementation 'com.spotify.android:auth:2.1.0'
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
     implementation 'io.coil-kt:coil-compose:2.5.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 }
