@@ -1,5 +1,5 @@
 package com.spotifast.ui
- 
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -22,31 +22,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.spotifast.BuildConfig
+import com.spotifast.data.SpotifyAppRemoteManager
+import com.spotifast.data.SpotifyAuth
+import com.spotifast.data.SpotifyRepository
 import com.spotifast.ui.components.BottomNavigation
 import com.spotifast.ui.components.MiniPlayer
 import com.spotifast.ui.screens.home.HomeScreen
+import com.spotifast.ui.screens.library.LibraryScreen
+import com.spotifast.ui.screens.search.SearchScreen
 import com.spotifast.ui.screens.settings.SettingsScreen
 import com.spotifast.ui.theme.DarkBackground
 import com.spotifast.ui.theme.SpotifastTheme
- 
+
 class MainActivity : ComponentActivity() {
     // Datos pendientes del callback de autenticación de Spotify
     var pendingAuthCode: String? = null
         private set
     var pendingAuthState: String? = null
-        private set
     var pendingAuthError: String? = null
-        private set
     var pendingAuthErrorDescription: String? = null
         private set
- 
+
+    private val repository by lazy {
+        SpotifyRepository.getInstance(applicationContext)
+    }
+
+    private val appRemote by lazy {
+        SpotifyAppRemoteManager(
+            context = applicationContext,
+            clientId = BuildConfig.SPOTIFY_CLIENT_ID,
+            redirectUri = SpotifyAuth.SPOTIFY_REDIRECT_URI
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         setContent {
             SpotifastTheme {
                 var selectedIndex by remember { mutableIntStateOf(0) }
- 
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = DarkBackground,
@@ -56,7 +72,7 @@ class MainActivity : ComponentActivity() {
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp, vertical = 12.dp)
                         ) {
-                            MiniPlayer(modifier = Modifier.fillMaxWidth().height(72.dp))
+                            MiniPlayer(appRemote = appRemote, modifier = Modifier.fillMaxWidth().height(72.dp))
                             Spacer(modifier = Modifier.height(12.dp))
                             BottomNavigation(
                                 selectedIndex = selectedIndex,
@@ -68,22 +84,42 @@ class MainActivity : ComponentActivity() {
                 ) { paddingValues ->
                     Box(modifier = Modifier.padding(paddingValues)) {
                         when (selectedIndex) {
-                            0 -> HomeScreen()
+                            0 -> HomeScreen(repository = repository)
+                            1 -> SearchScreen(repository = repository)
+                            2 -> LibraryScreen(repository = repository)
                             3 -> SettingsScreen()
-                            else -> Text("Pantalla en desarrollo", color = Color.White)
                         }
                     }
                 }
             }
         }
     }
- 
+
+    override fun onStart() {
+        super.onStart()
+        // Conectar con Spotify App Remote cuando la actividad se hace visible
+        appRemote.connect { appRemote ->
+            // Conexión establecida; MiniPlayer recibirá PlayerState vía su flujo
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Mantener la conexión activa en segundo plano si se desea reproducir;
+        // aquí no desconectamos para permitir reproducción continua.
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        appRemote.disconnect()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
     }
- 
+
     private fun handleIntent(intent: Intent?) {
         val data = intent?.data
         if (data != null && data.scheme == "maybach-auth" && data.host == "spotify-callback") {
@@ -93,7 +129,7 @@ class MainActivity : ComponentActivity() {
             pendingAuthErrorDescription = data.getQueryParameter("error_description")
         }
     }
- 
+
     /** Consume y limpia los datos pendientes del callback. */
     fun consumePendingAuth(): AuthCallbackData? {
         if (pendingAuthCode == null && pendingAuthState == null && pendingAuthError == null) {
@@ -112,7 +148,7 @@ class MainActivity : ComponentActivity() {
         return data
     }
 }
- 
+
 data class AuthCallbackData(
     val code: String?,
     val state: String?,

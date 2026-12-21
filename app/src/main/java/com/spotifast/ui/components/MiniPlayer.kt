@@ -12,26 +12,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.spotifast.R
-import com.spotifast.data.DemoNowPlaying
+import coil.compose.rememberImagePainter
+import coil.request.ImageRequest
+import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.ui.theme.GlassSurface
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
 
 @Composable
-fun MiniPlayer(modifier: Modifier = Modifier) {
-    var isPlaying by remember { mutableStateOf(true) }
+fun MiniPlayer(
+    appRemote: SpotifyAppRemoteManager?,
+    modifier: Modifier = Modifier
+) {
+    val playerState by appRemote?.playerStateFlow()?.collectAsState()?.let { it } ?: null
+
+    val trackName = playerState?.track?.name ?: "Sin reproducción"
+    val trackArtist = playerState?.track?.artist ?: ""
+    val trackImageUri = playerState?.track?.imageUri
+    val isPaused = playerState?.isPaused ?: true
 
     Row(
         modifier = modifier
@@ -43,29 +49,42 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Artwork thumbnail
-        Image(
-            painter = painterResource(R.drawable.album_midnight_vibes),
-            contentDescription = "Portada reproduciendo: ${DemoNowPlaying.title}",
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-        )
+        // Portada del track en reproducción (estado real del reproductor)
+        if (trackImageUri != null) {
+            Image(
+                painter = rememberImagePainter(
+                    request = ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                        .data(trackImageUri.toString())
+                        .build()
+                ),
+                contentDescription = "Portada reproduciendo: $trackName",
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        } else {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF4A4A4A))
+            )
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Reproduciendo ahora",
+                text = if (appRemote == null || !appRemote.isConnected) "Conectando a Spotify..." else "Reproduciendo ahora",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                 color = TextSecondary
             )
             Text(
-                text = DemoNowPlaying.title,
+                text = trackName,
                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 maxLines = 1
             )
             Text(
-                text = DemoNowPlaying.artist,
+                text = trackArtist,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 maxLines = 1
@@ -73,23 +92,40 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
         }
 
         Row(
-            modifier = Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { isPlaying = !isPlaying }) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
-                    contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                    tint = Color.White
-                )
-            }
-            IconButton(onClick = { /* siguiente pista */ }) {
-                Icon(
-                    imageVector = Icons.Default.SkipNext,
-                    contentDescription = "Siguiente",
-                    tint = Color.White
-                )
+            if (appRemote != null && appRemote.isConnected) {
+                IconButton(onClick = { if (isPaused) appRemote.resume() else appRemote.pause() }) {
+                    Icon(
+                        imageVector = if (isPaused) Icons.Default.PlayCircle else Icons.Default.PauseCircle,
+                        contentDescription = if (isPaused) "Reanudar" else "Pausar",
+                        tint = Color.White
+                    )
+                }
+                IconButton(onClick = { appRemote.skipNext() }) {
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = "Siguiente",
+                        tint = Color.White
+                    )
+                }
+                IconButton(onClick = { appRemote.skipPrevious() }) {
+                    Icon(
+                        imageVector = Icons.Default.SkipPrevious,
+                        contentDescription = "Anterior",
+                        tint = Color.White
+                    )
+                }
+            } else {
+                IconButton(onClick = { /* sin conexión */ }) {
+                    Icon(
+                        imageVector = Icons.Default.PlayCircle,
+                        contentDescription = "Conectando",
+                        tint = Color.White.copy(alpha = 0.4f)
+                    )
+                }
             }
         }
     }

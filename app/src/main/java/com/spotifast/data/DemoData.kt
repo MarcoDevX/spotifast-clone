@@ -7,6 +7,7 @@ data class Album(
     val title: String,
     val artist: String,
     val imageResource: Int = R.drawable.placeholder_album,
+    val imageUrl: String? = null,
     val isHighlighted: Boolean = false
 )
 

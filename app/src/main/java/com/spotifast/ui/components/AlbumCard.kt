@@ -9,8 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.spotifast.data.Album
+import coil.compose.rememberImagePainter
+import coil.request.ImageRequest
 import com.spotifast.ui.theme.TextPrimary
 import com.spotifast.ui.theme.TextSecondary
 
@@ -26,8 +28,18 @@ fun AlbumCard(
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val painter = if (album.imageUrl != null) {
+            rememberImagePainter(
+                request = coil.request.ImageRequest.Builder(localContext)
+                    .data(album.imageUrl)
+                    .build()
+            )
+        } else {
+            androidx.compose.ui.res.painterResource(album.imageResource)
+        }
+
         Image(
-            painter = androidx.compose.ui.res.painterResource(album.imageResource),
+            painter = painter,
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier
                 .size(150.dp)

@@ -1,0 +1,108 @@
+package com.spotifast.ui.screens.library
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.spotifast.data.*
+import com.spotifast.ui.components.*
+import com.spotifast.ui.theme.*
+
+@Composable
+fun LibraryScreen(repository: SpotifyRepository) {
+    val viewModel: LibraryViewModel = remember { LibraryViewModel(repository) }
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadData()
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp)
+    ) {
+        Text(
+            text = "Biblioteca",
+            style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
+            color = TextPrimary,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        SectionTitle(title = "Tus playlists")
+
+        when (val playlists = uiState.playlists) {
+            is MaybachUiState.Loading -> {
+                Text("Cargando playlists...", color = TextSecondary)
+            }
+            is MaybachUiState.Success -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp)
+                ) {
+                    items(playlists.data) { playlist ->
+                        AlbumCard(
+                            album = Album(
+                                id = playlist.id.hashCode(),
+                                title = playlist.name,
+                                artist = "${playlist.tracksTotal} canciones",
+                                imageResource = 0,
+                                imageUrl = playlist.imageUrl
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${playlists.message}", color = TextSecondary)
+            }
+        }
+
+        SectionTitle(title = "Álbumes guardados")
+
+        when (val savedAlbums = uiState.savedAlbums) {
+            is MaybachUiState.Loading -> {
+                Text("Cargando álbumes...", color = TextSecondary)
+            }
+            is MaybachUiState.Success -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp)
+                ) {
+                    items(savedAlbums.data) { album ->
+                        AlbumCard(
+                            album = Album(
+                                id = album.id.hashCode(),
+                                title = album.name,
+                                artist = album.artists,
+                                imageResource = 0,
+                                imageUrl = album.imageUrl
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${savedAlbums.message}", color = TextSecondary)
+            }
+        }
+
+        when (val profile = uiState.userProfile) {
+            is MaybachUiState.Success -> {
+                if (profile.data != null) {
+                    SectionTitle(title = "Perfil")
+                    Text(
+                        text = "Conectado como ${profile.data.displayName ?: profile.data.id}",
+                        color = TextSecondary,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+                    )
+                }
+            }
+            else -> Unit
+        }
+    }
+}

@@ -1,0 +1,84 @@
+package com.spotifast.ui.screens.search
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.spotifast.data.*
+import com.spotifast.ui.components.*
+import com.spotifast.ui.theme.*
+
+@Composable
+fun SearchScreen(repository: SpotifyRepository) {
+    val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
+    val uiState by viewModel.uiState.collectAsState()
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp)
+    ) {
+        SearchBar(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            onSearch = { query ->
+                viewModel.search(query)
+            }
+        )
+
+        SectionTitle(title = "Canciones")
+
+        when (val tracks = uiState.tracks) {
+            is MaybachUiState.Loading -> {
+                Text("Buscando...", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+            is MaybachUiState.Success -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp)
+                ) {
+                    items(tracks.data) { track ->
+                        TrackRow(
+                            track = track,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${tracks.message}", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        SectionTitle(title = "Álbumes")
+
+        when (val albums = uiState.albums) {
+            is MaybachUiState.Loading -> {
+                Text("Buscando...", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+            is MaybachUiState.Success -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp)
+                ) {
+                    items(albums.data) { album ->
+                        AlbumCard(
+                            album = Album(
+                                id = album.id.hashCode(),
+                                title = album.name,
+                                artist = album.artists,
+                                imageResource = 0,
+                                imageUrl = album.imageUrl
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${albums.message}", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}

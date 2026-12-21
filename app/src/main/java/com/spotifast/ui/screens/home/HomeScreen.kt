@@ -4,18 +4,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.spotifast.data.*
-import com.spotifast.ui.components.AlbumCard
-import com.spotifast.ui.components.EditorialHighlight
-import com.spotifast.ui.components.Header
-import com.spotifast.ui.components.SearchBar
-import com.spotifast.ui.components.SectionTitle
+import com.spotifast.ui.components.*
+import com.spotifast.ui.theme.*
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(repository: SpotifyRepository) {
+    val viewModel: HomeViewModel = remember { HomeViewModel(repository) }
+
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadData()
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -38,28 +46,58 @@ fun HomeScreen() {
             EditorialHighlight()
         }
 
-        // Novedades — horizontal musical section
-        item {
-            SectionTitle(title = "Novedades")
-        }
-        item {
-            MusicalRow(albums = DemoAlbums)
-        }
-
-        // Reproducciones recientes — horizontal musical section
+        // Reproducciones recientes
         item {
             SectionTitle(title = "Reproducciones recientes")
         }
         item {
-            MusicalRow(albums = DemoRecentlyPlayed)
+            when (val rp = uiState.recentlyPlayed) {
+                is MaybachUiState.Loading -> {
+                    Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                is MaybachUiState.Success -> {
+                    MusicalRow(albums = rp.data.map { trackToAlbum(it) })
+                }
+                is MaybachUiState.Error -> {
+                    Text("Error: ${rp.message}", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+            }
         }
 
-        // Recomendadas — horizontal musical section
+        // Álbumes guardados
         item {
-            SectionTitle(title = "Recomendadas para ti")
+            SectionTitle(title = "Álbumes guardados")
         }
         item {
-            MusicalRow(albums = DemoRecommended)
+            when (val sa = uiState.savedAlbums) {
+                is MaybachUiState.Loading -> {
+                    Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                is MaybachUiState.Success -> {
+                    MusicalRow(albums = sa.data.map { albumToAlbum(it) })
+                }
+                is MaybachUiState.Error -> {
+                    Text("Error: ${sa.message}", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+            }
+        }
+
+        // Playlists
+        item {
+            SectionTitle(title = "Tus playlists")
+        }
+        item {
+            when (val pl = uiState.playlists) {
+                is MaybachUiState.Loading -> {
+                    Text("Cargando...", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                is MaybachUiState.Success -> {
+                    MusicalRow(albums = pl.data.map { playlistToAlbum(it) })
+                }
+                is MaybachUiState.Error -> {
+                    Text("Error: ${pl.message}", color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+            }
         }
 
         item {
@@ -82,3 +120,33 @@ fun MusicalRow(albums: List<Album>) {
         }
     }
 }
+
+private fun trackToAlbum(t: SpotifyTrack): Album =
+    Album(
+        id = t.id.hashCode(),
+        title = t.name,
+        artist = t.artists,
+        imageResource = 0,
+        imageUrl = t.albumImageUrl,
+        isHighlighted = false
+    )
+
+private fun albumToAlbum(a: SpotifyAlbum): Album =
+    Album(
+        id = a.id.hashCode(),
+        title = a.name,
+        artist = a.artists,
+        imageResource = 0,
+        imageUrl = a.imageUrl,
+        isHighlighted = false
+    )
+
+private fun playlistToAlbum(p: SpotifyPlaylist): Album =
+    Album(
+        id = p.id.hashCode(),
+        title = p.name,
+        artist = "${p.tracksTotal} canciones",
+        imageResource = 0,
+        imageUrl = p.imageUrl,
+        isHighlighted = false
+    )

@@ -3,9 +3,6 @@ package com.spotifast.data
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 
 data class SpotifyUserProfile(
     val id: String,
@@ -41,7 +38,17 @@ data class SpotifyAlbum(
     val totalTracks: Int
 )
 
+/**
+ * Repositorio de datos de Spotify. Todas las llamadas son reales contra la
+ * Spotify Web API oficial y usan el access token cifrado de SecureTokenStore.
+ *
+ * El SecureTokenStore se inyecta desde MainActivity/SettingsScreen (que ya lo
+ * inicializan con el Context de la aplicación).
+ */
 class SpotifyRepository(private val tokenStore: SecureTokenStore) {
+
+    /* ===== Flows de estado de UI ===== */
+
     private val _uiState = MutableStateFlow<MaybachUiState<List<SpotifyTrack>>>(MaybachUiState.Loading)
     val uiState: StateFlow<MaybachUiState<List<SpotifyTrack>>> = _uiState.asStateFlow()
 
@@ -57,45 +64,64 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     private val _userProfile = MutableStateFlow<MaybachUiState<SpotifyUserProfile?>>(MaybachUiState.Loading)
     val userProfile: StateFlow<MaybachUiState<SpotifyUserProfile?>> = _userProfile.asStateFlow()
 
-    suspend fun loadRecentlyPlayed() {
-        _recentlyPlayed.value = MaybachUiState.Loading
-        try {
-            // TODO: Implementar llamada real a Spotify Web API /me/player/recently-played
-            _recentlyPlayed.value = MaybachUiState.Success(emptyList())
-        } catch (e: Exception) {
-            _recentlyPlayed.value = MaybachUiState.Error(e.message ?: "Error cargando reproducciones recientes")
-        }
+    /* ===== Búsqueda (resultados combinados tracks / álbumes / artistas) ===== */
+
+    private val _searchTracks = MutableStateFlow<MaybachUiState<List<SpotifyTrack>>>(MaybachUiState.Loading)
+    val searchTracks: StateFlow<MaybachUiState<List<SpotifyTrack>>> = _searchTracks.asStateFlow()
+
+    private val _searchAlbums = MutableStateFlow<MaybachUiState<List<SpotifyAlbum>>>(MaybachUiState.Loading)
+    val searchAlbums: StateFlow<MaybachUiState<List<SpotifyAlbum>>> = _searchAlbums.asStateFlow()
+
+    /* ===== Detalle de playlist (items) ===== */
+
+    private val _playlistItems = MutableStateFlow<MaybachUiState<List<SpotifyTrack>>>(MaybachUiState.Loading)
+    val playlistItems: StateFlow<MaybachUiState<List<SpotifyTrack>>> = _playlistItems.asStateFlow()
+
+    /* ===== Utilidades ===== */
+
+    private suspend fun requireToken(): String =
+        tokenStore.getAccessToken() ?: throw Exception("No hay token de acceso. Conecta con Spotify.")
+
+    /** Mapeo de RawSpotifyTrack (modelo API) → SpotifyTrack (modelo UI) */
+    private fun toTrack(t: RawSpotifyTrack): SpotifyTrack {
+        val artists = t.artists.joinToString(", ") { it.name }
+        val albumImage = t.album.images.firstOrNull()?.url
+        return SpotifyTrack(
+            id = t.id,
+            name = t.name,
+            artists = artists,
+            albumName = t.album.name,
+            albumImageUrl = albumImage,
+            uri = t.uri,
+            durationMs = t.duration_ms
+        )
     }
 
-    suspend fun loadSavedAlbums() {
-        _savedAlbums.value = MaybachUiState.Loading
-        try {
-            // TODO: Implementar llamada real a Spotify Web API /me/albums
-            _savedAlbums.value = MaybachUiState.Success(emptyList())
-        } catch (e: Exception) {
-            _savedAlbums.value = MaybachUiState.Error(e.message ?: "Error cargando álbumes guardados")
-        }
+    /** Mapeo de RawSpotifyAlbum (modelo API) → SpotifyAlbum (modelo UI) */
+    private fun toAlbum(a: RawSpotifyAlbum): SpotifyAlbum {
+        val artists = a.artists.joinToString(", ") { it.name }
+        val image = a.images.firstOrNull()?.url
+        return SpotifyAlbum(
+            id = a.id,
+            name = a.name,
+            artists = artists,
+            imageUrl = image,
+            releaseDate = a.release_date,
+            totalTracks = a.total_tracks
+        )
     }
 
-    suspend fun loadPlaylists() {
-        _playlists.value = MaybachUiState.Loading
-        try {
-            // TODO: Implementar llamada real a Spotify Web API /me/playlists
-            _playlists.value = MaybachUiState.Success(emptyList())
-        } catch (e: Exception) {
-            _playlists.value = MaybachUiState.Error(e.message ?: "Error cargando playlists")
-        }
-    }
+    /* ===== Endpoints reales ===== */
 
     suspend fun loadUserProfile() {
         _userProfile.value = MaybachUiState.Loading
         try {
-            val token = tokenStore.getAccessToken() ?: throw Exception("No token")
-            val user = SpotifyApiClient.service.getCurrentUser("Bearer $token")
+            val token = requireToken()
+            val user = SpotifyApiClient.getService(tokenStore).getCurrentUser("Bearer $token")
             val profile = SpotifyUserProfile(
                 id = user.id,
                 displayName = user.display_name,
-                email = null, // No solicitado en scopes
+                email = null, // No solicitado en los scopes actuales
                 product = null
             )
             _userProfile.value = MaybachUiState.Success(profile)
@@ -104,20 +130,120 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
         }
     }
 
-    suspend fun searchTracks(query: String) {
-        _uiState.value = MaybachUiState.Loading
+    suspend fun loadRecentlyPlayed() {
+        _recentlyPlayed.value = MaybachUiState.Loading
         try {
-            // TODO: Implementar llamada real a Spotify Web API /search
-            _uiState.value = MaybachUiState.Success(emptyList())
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).getRecentlyPlayed("Bearer $token", limit = 20)
+            val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
+            _recentlyPlayed.value = MaybachUiState.Success(tracks)
         } catch (e: Exception) {
-            _uiState.value = MaybachUiState.Error(e.message ?: "Error en búsqueda")
+            _recentlyPlayed.value = MaybachUiState.Error(e.message ?: "Error cargando reproducciones recientes")
         }
     }
+
+    suspend fun loadSavedAlbums() {
+        _savedAlbums.value = MaybachUiState.Loading
+        try {
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).getSavedAlbums("Bearer $token", limit = 20)
+            val albums = response.items.mapNotNull { it.album }.map { toAlbum(it) }
+            _savedAlbums.value = MaybachUiState.Success(albums)
+        } catch (e: Exception) {
+            _savedAlbums.value = MaybachUiState.Error(e.message ?: "Error cargando álbumes guardados")
+        }
+    }
+
+    suspend fun loadPlaylists() {
+        _playlists.value = MaybachUiState.Loading
+        try {
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).getMyPlaylists("Bearer $token", limit = 20)
+            val playlists = response.items.map { p ->
+                val imageUrl = p.images.firstOrNull()?.url
+                SpotifyPlaylist(
+                    id = p.id,
+                    name = p.name,
+                    imageUrl = imageUrl,
+                    tracksTotal = p.tracks?.total ?: 0
+                )
+            }
+            _playlists.value = MaybachUiState.Success(playlists)
+        } catch (e: Exception) {
+            _playlists.value = MaybachUiState.Error(e.message ?: "Error cargando playlists")
+        }
+    }
+
+    suspend fun loadPlaylistItems(playlistId: String) {
+        _playlistItems.value = MaybachUiState.Loading
+        try {
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).getPlaylistItems("Bearer $token", playlistId, limit = 50)
+            val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
+            _playlistItems.value = MaybachUiState.Success(tracks)
+        } catch (e: Exception) {
+            _playlistItems.value = MaybachUiState.Error(e.message ?: "Error cargando contenido de playlist")
+        }
+    }
+
+    suspend fun search(query: String) {
+        _uiState.value = MaybachUiState.Loading
+        _searchTracks.value = MaybachUiState.Loading
+        _searchAlbums.value = MaybachUiState.Loading
+        try {
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).search(
+                "Bearer $token",
+                query = query,
+                type = "track,album,artist",
+                limit = 20
+            )
+
+            val tracks = response.tracks?.items?.map { toTrack(it) } ?: emptyList()
+            val albums = response.albums?.items?.map { toAlbum(it) } ?: emptyList()
+
+            _uiState.value = MaybachUiState.Success(tracks)
+            _searchTracks.value = MaybachUiState.Success(tracks)
+            _searchAlbums.value = MaybachUiState.Success(albums)
+        } catch (e: Exception) {
+            val msg = e.message ?: "Error en búsqueda"
+            _uiState.value = MaybachUiState.Error(msg)
+            _searchTracks.value = MaybachUiState.Error(msg)
+            _searchAlbums.value = MaybachUiState.Error(msg)
+        }
+    }
+
+    /* Compatibilidad con el nombre anterior (searchTracks) */
+    suspend fun searchTracks(query: String) {
+        search(query)
+    }
+
+    /* ===== Autenticación ===== */
 
     fun isAuthenticated(): Boolean = tokenStore.getAccessToken() != null && !tokenStore.isTokenExpired()
 
     fun logout() {
         tokenStore.clear()
         _userProfile.value = MaybachUiState.Success(null)
+        _uiState.value = MaybachUiState.Loading
+        _recentlyPlayed.value = MaybachUiState.Loading
+        _savedAlbums.value = MaybachUiState.Loading
+        _playlists.value = MaybachUiState.Loading
+        _searchTracks.value = MaybachUiState.Loading
+        _searchAlbums.value = MaybachUiState.Loading
+        _playlistItems.value = MaybachUiState.Loading
+    }
+
+    companion object {
+        /**
+         * Instancia compartida para MainActivity (se inicializa en onCreate).
+         * Esto evita crear múltiples SecureTokenStore y mantiene un único
+         * flujo de autenticación.
+         */
+        @Volatile var instance: SpotifyRepository? = null
+
+        fun getInstance(context: android.content.Context): SpotifyRepository {
+            return instance ?: SpotifyRepository(SecureTokenStore(context)).also { instance = it }
+        }
     }
 }

@@ -15,8 +15,8 @@ android {
         applicationId "com.spotifast"
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName "1.0"
+        versionCode 5
+        versionName "2.0"
         buildConfigField "String", "SPOTIFY_CLIENT_ID", "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\""
         
         manifestPlaceholders = [
@@ -76,4 +76,7 @@ dependencies {
     implementation 'io.coil-kt:coil-compose:2.5.0'
     implementation 'androidx.browser:browser:1.8.0'
     implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+
+    // Spotify App Remote y Auth SDKs locales (incluidos vía fileTree en app/libs/)
+    implementation fileTree(dir: 'libs', include: ['*.aar'])
 }
