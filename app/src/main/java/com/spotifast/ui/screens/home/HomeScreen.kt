@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -18,11 +19,38 @@ import com.spotifast.ui.theme.*
 @Composable
 fun HomeScreen(repository: SpotifyRepository) {
     val viewModel: HomeViewModel = remember { HomeViewModel(repository) }
+    val isAuthenticated = repository.isAuthenticated()
 
     val uiState = viewModel.uiState.collectAsState().value
 
     LaunchedEffect(Unit) {
-        viewModel.loadData()
+        if (isAuthenticated) {
+            viewModel.loadData()
+        }
+    }
+
+    if (!isAuthenticated) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Conecta con Spotify",
+                    style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Text(
+                    text = "Abre Ajustes y vincula tu cuenta de Spotify para ver tu música.",
+                    color = TextSecondary,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).textAlign(androidx.compose.ui.text.style.TextAlign.Center)
+                )
+            }
+        }
+        return
     }
 
     LazyColumn(

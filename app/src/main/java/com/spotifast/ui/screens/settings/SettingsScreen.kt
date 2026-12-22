@@ -1,6 +1,5 @@
 package com.spotifast.ui.screens.settings
- 
-import android.content.Context
+
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,33 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.*
-import com.spotifast.ui.MainActivity
 import com.spotifast.ui.theme.*
- 
+
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
-    val activity = context as MainActivity
     val viewModel: SettingsViewModel = remember { SettingsViewModel(context) }
     val uiState by viewModel.uiState.collectAsState()
- 
-    // Procesar callback de autenticación cuando regrese de Spotify
-    var callbackProcessed by remember { mutableStateOf(false) }
- 
-    LaunchedEffect(Unit) {
-        // Al entrar a la pantalla, verificar si hay un callback pendiente de autenticación
-        val pending = activity.consumePendingAuth()
-        if (pending != null) {
-            viewModel.handleAuthCallback(
-                code = pending.code,
-                state = pending.state,
-                error = pending.error,
-                errorDescription = pending.errorDescription
-            )
-            callbackProcessed = true
-        }
-    }
- 
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = DarkBackground
@@ -53,10 +33,10 @@ fun SettingsScreen() {
         ) {
             Text("Ajustes", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
             Spacer(modifier = Modifier.height(24.dp))
- 
+
             Text("Cuenta e integraciones", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
             Spacer(modifier = Modifier.height(16.dp))
- 
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -65,7 +45,7 @@ fun SettingsScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Spotify", color = TextPrimary, style = MaterialTheme.typography.titleSmall)
- 
+
                 OutlinedTextField(
                     value = uiState.clientId,
                     onValueChange = {
@@ -78,7 +58,7 @@ fun SettingsScreen() {
                         unfocusedTextColor = TextPrimary
                     )
                 )
- 
+
                 when (uiState.status) {
                     AuthStatus.DISCONNECTED -> {
                         Button(
@@ -89,17 +69,17 @@ fun SettingsScreen() {
                             Text("Conectar con Spotify")
                         }
                     }
- 
+
                     AuthStatus.WAITING_AUTHORIZATION -> {
                         Text("Esperando autorización en el navegador...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         CircularProgressIndicator(color = AccentColor)
                     }
- 
+
                     AuthStatus.CONNECTING -> {
                         Text("Verificando tu cuenta de Spotify...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         CircularProgressIndicator(color = AccentColor)
                     }
- 
+
                     AuthStatus.CONNECTED -> {
                         Text(
                             "Conectado como ${uiState.profile?.displayName ?: uiState.profile?.id ?: "usuario"}",
@@ -113,7 +93,7 @@ fun SettingsScreen() {
                             Text("Desconectar de Spotify")
                         }
                     }
- 
+
                     AuthStatus.ERROR -> {
                         Text(
                             uiState.error ?: "Error desconocido",
@@ -131,13 +111,23 @@ fun SettingsScreen() {
                         }
                     }
                 }
- 
+
                 uiState.success?.let { success ->
                     Text(
                         success,
                         color = AccentColor,
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+
+                // Botón para renovar sesión cuando el token haya expirado
+                if (uiState.status == AuthStatus.DISCONNECTED) {
+                    TextButton(
+                        onClick = { viewModel.refreshToken() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Renovar sesión", color = TextSecondary)
+                    }
                 }
             }
         }

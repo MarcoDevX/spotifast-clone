@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
@@ -18,9 +19,32 @@ import com.spotifast.ui.theme.*
 fun LibraryScreen(repository: SpotifyRepository) {
     val viewModel: LibraryViewModel = remember { LibraryViewModel(repository) }
     val uiState = viewModel.uiState.collectAsState().value
+    val isAuthenticated = repository.isAuthenticated()
 
     LaunchedEffect(Unit) {
-        viewModel.loadData()
+        if (isAuthenticated) {
+            viewModel.loadData()
+        }
+    }
+
+    if (!isAuthenticated) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Conecta con Spotify",
+                style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            Text(
+                text = "Abre Ajustes y vincula tu cuenta de Spotify para ver tu biblioteca.",
+                color = TextSecondary,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
+            )
+        }
+        return
     }
 
     Column(

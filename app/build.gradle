@@ -15,7 +15,7 @@ android {
         applicationId "com.spotifast"
         minSdk 24
         targetSdk 34
-        versionCode 5
+        versionCode 6
         versionName "2.0"
         buildConfigField "String", "SPOTIFY_CLIENT_ID", "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\""
         
@@ -85,6 +85,7 @@ dependencies {
     testImplementation 'androidx.test:runner:1.5.2'
     testImplementation 'androidx.test.ext:junit:1.1.5'
     testImplementation 'androidx.compose.ui:ui-test-junit4'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }

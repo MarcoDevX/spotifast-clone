@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spotifast.BuildConfig
+import com.spotifast.data.AuthCoordinator
 import com.spotifast.data.SecureTokenStore
 import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.data.SpotifyRepository
@@ -37,13 +38,6 @@ import com.spotifast.ui.theme.DarkBackground
 import com.spotifast.ui.theme.SpotifastTheme
 
 class MainActivity : ComponentActivity() {
-    // Datos pendientes del callback de autenticación de Spotify
-    var pendingAuthCode: String? = null
-        private set
-    var pendingAuthState: String? = null
-    var pendingAuthError: String? = null
-    var pendingAuthErrorDescription: String? = null
-        private set
 
     private val repository by lazy {
         SpotifyRepository.getInstance(applicationContext)
@@ -61,7 +55,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+
+        // Inicializar el coordinador de autenticación con el Context de la aplicación
+        AuthCoordinator.init(applicationContext)
+
+        // Restaurar sesión persistente si existe (token guardado, no expirado)
+        AuthCoordinator.get().restoreSession()
+
+        // Procesar callback de OAuth recibido en la creación de la Activity
+        AuthCoordinator.get().handleIntent(intent)
+
         setContent {
             SpotifastTheme {
                 var selectedIndex by remember { mutableIntStateOf(0) }
@@ -120,41 +123,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
-    }
 
-    private fun handleIntent(intent: Intent?) {
-        val data = intent?.data
-        if (data != null && data.scheme == "maybach-auth" && data.host == "spotify-callback") {
-            pendingAuthCode = data.getQueryParameter("code")
-            pendingAuthState = data.getQueryParameter("state")
-            pendingAuthError = data.getQueryParameter("error")
-            pendingAuthErrorDescription = data.getQueryParameter("error_description")
-        }
-    }
-
-    /** Consume y limpia los datos pendientes del callback. */
-    fun consumePendingAuth(): AuthCallbackData? {
-        if (pendingAuthCode == null && pendingAuthState == null && pendingAuthError == null) {
-            return null
-        }
-        val data = AuthCallbackData(
-            code = pendingAuthCode,
-            state = pendingAuthState,
-            error = pendingAuthError,
-            errorDescription = pendingAuthErrorDescription
-        )
-        pendingAuthCode = null
-        pendingAuthState = null
-        pendingAuthError = null
-        pendingAuthErrorDescription = null
-        return data
+        // Procesar callback de OAuth recibido mediante onNewIntent
+        // (cuando la Activity ya existe y vuelve del navegador)
+        AuthCoordinator.get().handleIntent(intent)
     }
 }
-
-data class AuthCallbackData(
-    val code: String?,
-    val state: String?,
-    val error: String?,
-    val errorDescription: String?
-)

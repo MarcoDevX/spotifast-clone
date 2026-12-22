@@ -1,5 +1,5 @@
 package com.spotifast.ui.screens.settings
- 
+
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.spotifast.data.*
- 
+
 data class SettingsUiState(
     val clientId: String = "",
     val status: AuthStatus = AuthStatus.DISCONNECTED,
@@ -28,47 +28,88 @@ enum class AuthStatus {
     ERROR
 }
 
-class SettingsViewModel(private val context: Context) : ViewModel() {
-    private val tokenStore = SecureTokenStore(context)
-    private val repository = SpotifyRepository(tokenStore)
- 
+class SettingsViewModel(
+    private val context: Context,
+    private val injectedTokenStore: TokenStore? = null
+) : ViewModel() {
+    private val tokenStore: TokenStore = injectedTokenStore ?: SecureTokenStore(context)
+    private val coordinator: AuthCoordinator
+
+    init {
+        coordinator = AuthCoordinator.init(context, injectedTokenStore)
+        // Restaurar sesión al crear el ViewModel (al abrir Ajustes)
+        restoreSession()
+    }
+
     private val _uiState = MutableStateFlow<SettingsUiState>(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
- 
+
+    private fun toUiState(authState: AuthCoordinator.AuthState): SettingsUiState {
+        return when (authState) {
+            is AuthCoordinator.AuthState.Disconnected ->
+                _uiState.value.copy(status = AuthStatus.DISCONNECTED, error = null, success = null)
+            is AuthCoordinator.AuthState.WaitingAuthorization ->
+                _uiState.value.copy(status = AuthStatus.WAITING_AUTHORIZATION, error = null, success = null)
+            is AuthCoordinator.AuthState.Connecting ->
+                _uiState.value.copy(status = AuthStatus.CONNECTING, error = null, success = null)
+            is AuthCoordinator.AuthState.Connected ->
+                _uiState.value.copy(
+                    status = AuthStatus.CONNECTED,
+                    profile = authState.profile,
+                    error = null,
+                    success = if (_uiState.value.status != AuthStatus.CONNECTED) "Conectado a Spotify correctamente" else null
+                )
+            is AuthCoordinator.AuthState.Error ->
+                _uiState.value.copy(status = AuthStatus.ERROR, error = authState.message, success = null)
+        }
+    }
+
     fun saveClientId(clientId: String) {
         tokenStore.saveClientId(clientId)
         _uiState.value = _uiState.value.copy(clientId = clientId, error = null, success = null)
     }
- 
+
     fun getEffectiveClientId(): String {
         return tokenStore.getClientId() ?: ""
     }
- 
+
     fun isAuthenticated(): Boolean {
-        return repository.isAuthenticated()
+        return coordinator.isAuthenticated()
     }
- 
+
+    private fun restoreSession() {
+        coordinator.restoreSession()
+        // Sincronizar el clientId almacenado con el UI state
+        _uiState.value = _uiState.value.copy(clientId = tokenStore.getClientId() ?: "")
+
+        viewModelScope.launch {
+            coordinator.authState.collect { authState ->
+                _uiState.value = toUiState(authState)
+            }
+        }
+    }
+
     fun startSpotifyAuth() {
         val clientId = tokenStore.getClientId()
         if (clientId.isNullOrBlank()) {
             _uiState.value = _uiState.value.copy(error = "Debes introducir un Client ID válido")
             return
         }
- 
+
         _uiState.value = _uiState.value.copy(
             status = AuthStatus.WAITING_AUTHORIZATION,
             error = null,
             success = null
         )
- 
+
         viewModelScope.launch {
             try {
                 val codeVerifier = SpotifyAuthService.generateCodeVerifier()
                 val codeChallenge = SpotifyAuthService.generateCodeChallenge(codeVerifier)
                 val state = SpotifyAuthService.generateState()
- 
+
                 tokenStore.saveAuthRequest(codeVerifier, state)
- 
+
                 val authUrl = SpotifyAuthManager.getAuthUrl(
                     clientId = clientId,
                     redirectUri = SPOTIFY_REDIRECT_URI,
@@ -77,7 +118,7 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
                     state = state
                 )
                 SpotifyAuthManager.initiateAuth(context, authUrl)
- 
+
                 _uiState.value = _uiState.value.copy(
                     status = AuthStatus.CONNECTING,
                     success = null
@@ -90,158 +131,44 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
             }
         }
     }
- 
+
     fun handleAuthCallback(code: String?, state: String?, error: String?, errorDescription: String?) {
         viewModelScope.launch {
-            if (error != null) {
-                when (error) {
-                    "access_denied" -> {
-                        _uiState.value = _uiState.value.copy(
-                            status = AuthStatus.DISCONNECTED,
-                            error = "Autorización cancelada por el usuario."
-                        )
-                    }
-                    else -> {
-                        _uiState.value = _uiState.value.copy(
-                            status = AuthStatus.DISCONNECTED,
-                            error = "Error de Spotify: $error. ${errorDescription ?: ""}"
-                        )
-                    }
-                }
-                return@launch
-            }
- 
-            if (code == null || code.isBlank()) {
-                _uiState.value = _uiState.value.copy(
-                    status = AuthStatus.DISCONNECTED,
-                    error = "No se recibió código de autorización."
+            coordinator.handleIntent(
+                android.content.Intent().setData(
+                    android.net.Uri.parse("maybach-auth://spotify-callback")
+                        .buildUpon()
+                        .appendQueryParameter("code", code ?: "")
+                        .appendQueryParameter("state", state ?: "")
+                        .also { if (error != null) it.appendQueryParameter("error", error) }
+                        .also { if (errorDescription != null) it.appendQueryParameter("error_description", errorDescription) }
+                        .build()
                 )
-                return@launch
-            }
- 
-            val storedState = tokenStore.getState()
-            if (state == null || state != storedState) {
-                _uiState.value = _uiState.value.copy(
-                    status = AuthStatus.DISCONNECTED,
-                    error = "Estado de seguridad inválido. Intenta conectar nuevamente."
-                )
-                return@launch
-            }
- 
-            _uiState.value = _uiState.value.copy(
-                status = AuthStatus.CONNECTING,
-                error = null
             )
- 
-            try {
-                val codeVerifier = tokenStore.getCodeVerifier() ?: throw Exception("code_verifier no encontrado")
-                val clientId = tokenStore.getClientId() ?: throw Exception("Client ID no encontrado")
- 
-                val tokenService = SpotifyAuthService.getTokenService()
-                val params = mapOf(
-                    "grant_type" to "authorization_code",
-                    "code" to code,
-                    "redirect_uri" to SPOTIFY_REDIRECT_URI,
-                    "client_id" to clientId,
-                    "code_verifier" to codeVerifier
-                )
- 
-                val tokenResponse = withContext(Dispatchers.IO) {
-                    tokenService.getToken(params)
-                }
- 
-                tokenStore.saveTokens(
-                    accessToken = tokenResponse.access_token,
-                    refreshToken = tokenResponse.refresh_token,
-                    expiresInSeconds = tokenResponse.expires_in
-                )
- 
-                repository.loadUserProfile()
-                val profileState = repository.userProfile.value
- 
-                when (profileState) {
-                    is MaybachUiState.Success<SpotifyUserProfile?> -> {
-                        val profile = profileState.data
-                        _uiState.value = _uiState.value.copy(
-                            status = AuthStatus.CONNECTED,
-                            profile = profile,
-                            error = null,
-                            success = "Conectado a Spotify correctamente"
-                        )
-                    }
-                    is MaybachUiState.Error -> {
-                        _uiState.value = _uiState.value.copy(
-                            status = AuthStatus.DISCONNECTED,
-                            error = profileState.message ?: "Error cargando el perfil de Spotify"
-                        )
-                    }
-                    else -> {
-                        _uiState.value = _uiState.value.copy(
-                            status = AuthStatus.DISCONNECTED,
-                            error = "No se pudo verificar el perfil de Spotify."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    status = AuthStatus.DISCONNECTED,
-                    error = "Error intercambiando el código: ${e.message ?: "desconocido"}"
-                )
-            }
         }
     }
- 
+
     fun refreshToken() {
         viewModelScope.launch {
-            val refreshToken = tokenStore.getRefreshToken() ?: return@launch
-            val clientId = tokenStore.getClientId() ?: return@launch
- 
-            try {
-                val tokenService = SpotifyAuthService.getTokenService()
-                val params = mapOf(
-                    "grant_type" to "refresh_token",
-                    "refresh_token" to refreshToken,
-                    "client_id" to clientId
+            val newToken = coordinator.refreshToken()
+            if (newToken != null) {
+                _uiState.value = _uiState.value.copy(
+                    status = AuthStatus.CONNECTED,
+                    profile = coordinator.getCurrentProfile(),
+                    error = null,
+                    success = "Sesión renovada correctamente"
                 )
- 
-                val tokenResponse = withContext(Dispatchers.IO) {
-                    tokenService.getToken(params)
-                }
- 
-                tokenStore.saveTokens(
-                    accessToken = tokenResponse.access_token,
-                    refreshToken = tokenResponse.refresh_token ?: refreshToken,
-                    expiresInSeconds = tokenResponse.expires_in
-                )
- 
-                repository.loadUserProfile()
-                val profileState = repository.userProfile.value
- 
-                if (profileState is MaybachUiState.Success<SpotifyUserProfile?>) {
-                    val profile = profileState.data
-                    _uiState.value = _uiState.value.copy(
-                        status = AuthStatus.CONNECTED,
-                        profile = profile,
-                        error = null
-                    )
-                } else {
-                    _uiState.value = _uiState.value.copy(
-                        status = AuthStatus.DISCONNECTED,
-                        error = "No se pudo renovar la sesión."
-                    )
-                }
-            } catch (e: Exception) {
+            } else {
                 _uiState.value = _uiState.value.copy(
                     status = AuthStatus.DISCONNECTED,
-                    error = "Error renovando token: ${e.message ?: "desconocido"}"
+                    error = "No se pudo renovar la sesión. Vuelve a conectar con Spotify."
                 )
             }
         }
     }
- 
+
     fun logout() {
-        tokenStore.clear()
-        repository.logout()
+        coordinator.logout()
         _uiState.value = SettingsUiState()
     }
 }

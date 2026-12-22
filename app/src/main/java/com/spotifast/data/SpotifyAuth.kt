@@ -27,8 +27,23 @@ val SPOTIFY_SCOPES = listOf(
     "user-top-read",
     "app-remote-control"
 ).joinToString(" ")
- 
-class SecureTokenStore(private val context: Context) {
+
+/** Contrato de almacenamiento de tokens. Permite inyectar fakes en pruebas unitarias. */
+interface TokenStore {
+    fun saveTokens(accessToken: String, refreshToken: String?, expiresInSeconds: Long)
+    fun getAccessToken(): String?
+    fun getRefreshToken(): String?
+    fun getExpiresAt(): Long
+    fun isTokenExpired(): Boolean
+    fun clear()
+    fun saveAuthRequest(codeVerifier: String, state: String)
+    fun getCodeVerifier(): String?
+    fun getState(): String?
+    fun saveClientId(clientId: String)
+    fun getClientId(): String?
+}
+
+class SecureTokenStore(private val context: Context) : TokenStore {
     private val preferences: SharedPreferences by lazy {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)

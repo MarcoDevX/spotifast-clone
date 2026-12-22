@@ -46,12 +46,16 @@ data class SpotifyArtist(
 
 /**
  * Repositorio de datos de Spotify. Todas las llamadas son reales contra la
- * Spotify Web API oficial y usan el access token cifrado de SecureTokenStore.
+ * Spotify Web API oficial y usan el access token gestionado por AuthCoordinator.
+ *
+ * Las peticiones a endpoints privados requieren una sesión válida. Si no hay
+ * sesión o el token no se puede renovar, las operaciones fallan con Error en
+ * lugar de enviar peticiones sin autorización (que devolverían HTTP 401).
  *
  * El SecureTokenStore se inyecta desde MainActivity/SettingsScreen (que ya lo
  * inicializan con el Context de la aplicación).
  */
-class SpotifyRepository(private val tokenStore: SecureTokenStore) {
+class SpotifyRepository(private val tokenStore: TokenStore) {
 
     /* ===== Flows de estado de UI ===== */
 
@@ -88,8 +92,19 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
 
     /* ===== Utilidades ===== */
 
-    private suspend fun requireToken(): String =
-        tokenStore.getAccessToken() ?: throw Exception("No hay token de acceso. Conecta con Spotify.")
+    /**
+     * Obtiene un access token válido. Si no hay sesión ni se puede renovar,
+     * lanza una excepción para que el llamador muestre estado de desconexión.
+     */
+    private suspend fun requireValidToken(): String {
+        return AuthCoordinator.get().getValidAccessToken()
+            ?: throw Exception("No hay sesión de Spotify activa. Conecta desde Ajustes.")
+    }
+
+    /** Verifica si existe una sesión válida sin lanzar excepción. */
+    fun hasValidSession(): Boolean {
+        return AuthCoordinator.get().isAuthenticated()
+    }
 
     /** Mapeo de RawSpotifyTrack (modelo API) → SpotifyTrack (modelo UI) */
     private fun toTrack(t: RawSpotifyTrack): SpotifyTrack {
@@ -133,8 +148,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadUserProfile() {
         _userProfile.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val user = SpotifyApiClient.getService(tokenStore).getCurrentUser("Bearer $token")
+            val token = requireValidToken()
+            val user = SpotifyApiClient.getService(tokenStore).getCurrentUser()
             val profile = SpotifyUserProfile(
                 id = user.id,
                 displayName = user.display_name,
@@ -150,8 +165,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadRecentlyPlayed() {
         _recentlyPlayed.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val response = SpotifyApiClient.getService(tokenStore).getRecentlyPlayed("Bearer $token", limit = 20)
+            val token = requireValidToken()
+            val response = SpotifyApiClient.getService(tokenStore).getRecentlyPlayed(limit = 20)
             val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
             _recentlyPlayed.value = MaybachUiState.Success(tracks)
         } catch (e: Exception) {
@@ -162,8 +177,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadSavedAlbums() {
         _savedAlbums.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val response = SpotifyApiClient.getService(tokenStore).getSavedAlbums("Bearer $token", limit = 20)
+            val token = requireValidToken()
+            val response = SpotifyApiClient.getService(tokenStore).getSavedAlbums(limit = 20)
             val albums = response.items.mapNotNull { it.album }.map { toAlbum(it) }
             _savedAlbums.value = MaybachUiState.Success(albums)
         } catch (e: Exception) {
@@ -174,8 +189,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadSavedTracks() {
         _uiState.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val response = SpotifyApiClient.getService(tokenStore).getSavedTracks("Bearer $token", limit = 20)
+            val token = requireValidToken()
+            val response = SpotifyApiClient.getService(tokenStore).getSavedTracks(limit = 20)
             val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
             _uiState.value = MaybachUiState.Success(tracks)
         } catch (e: Exception) {
@@ -186,8 +201,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadPlaylists() {
         _playlists.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val response = SpotifyApiClient.getService(tokenStore).getMyPlaylists("Bearer $token", limit = 20)
+            val token = requireValidToken()
+            val response = SpotifyApiClient.getService(tokenStore).getMyPlaylists(limit = 20)
             val playlists = response.items.map { p ->
                 val imageUrl = p.images.firstOrNull()?.url
                 SpotifyPlaylist(
@@ -206,8 +221,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
     suspend fun loadPlaylistItems(playlistId: String) {
         _playlistItems.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
-            val response = SpotifyApiClient.getService(tokenStore).getPlaylistItems("Bearer $token", playlistId, limit = 50)
+            val token = requireValidToken()
+            val response = SpotifyApiClient.getService(tokenStore).getPlaylistItems(playlistId, limit = 50)
             val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
             _playlistItems.value = MaybachUiState.Success(tracks)
         } catch (e: Exception) {
@@ -220,9 +235,8 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
         _searchTracks.value = MaybachUiState.Loading
         _searchAlbums.value = MaybachUiState.Loading
         try {
-            val token = requireToken()
+            val token = requireValidToken()
             val response = SpotifyApiClient.getService(tokenStore).search(
-                "Bearer $token",
                 query = query,
                 type = "track,album,artist",
                 limit = 20
@@ -252,10 +266,10 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
 
     /* ===== Autenticación ===== */
 
-    fun isAuthenticated(): Boolean = tokenStore.getAccessToken() != null && !tokenStore.isTokenExpired()
+    fun isAuthenticated(): Boolean = AuthCoordinator.get().isAuthenticated()
 
     fun logout() {
-        tokenStore.clear()
+        AuthCoordinator.get().logout()
         _userProfile.value = MaybachUiState.Success(null)
         _uiState.value = MaybachUiState.Loading
         _recentlyPlayed.value = MaybachUiState.Loading

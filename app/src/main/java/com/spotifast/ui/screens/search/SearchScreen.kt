@@ -25,10 +25,31 @@ fun SearchScreen(
     val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
     val uiState = viewModel.uiState.collectAsState().value
     var connectionError by remember { mutableStateOf(false) }
+    val isAuthenticated = repository.isAuthenticated()
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ) {
+        if (!isAuthenticated) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Conecta con Spotify",
+                    style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Text(
+                    text = "Abre Ajustes y vincula tu cuenta de Spotify para buscar música.",
+                    color = TextSecondary,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
+                )
+            }
+            return
+        }
+
         SearchBar(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             onSearch = { query ->
