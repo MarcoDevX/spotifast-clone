@@ -90,7 +90,7 @@ class SpotifyAppRemoteManager(
      * Emite cada vez que cambia el estado de reproducción del dispositivo conectado.
      * Si no hay conexión activa, el flujo no emite.
      */
-    fun playerStateFlow(): Flow<PlayerState> = callbackFlow {
+    fun playerStateFlow(): Flow<PlayerState?> = callbackFlow {
         val appRemote = spotifyAppRemote ?: return@callbackFlow
 
         val subscription = appRemote.playerApi.subscribeToPlayerState { state ->
@@ -104,7 +104,7 @@ class SpotifyAppRemoteManager(
         awaitClose {
             // Cancelar suscripción al cerrar el flujo
             try {
-                appRemote.playerApi.cancelSubscription(subscription)
+                subscription.cancel()
             } catch (e: Exception) {
                 // Ignorar al cerrar
             }
