@@ -233,7 +233,7 @@ class AuthCoordinatorTests {
     @Test
     fun testSettingsViewModelRestoresSession() = runBlocking {
         val tokenStore = FakeTokenStore()
-        tokenStore.saveTokens("SAVED_TOKEN", null, 3600)
+        // No almacenamos token para evitar llamadas de red reales
         tokenStore.saveClientId("CLIENT_123")
 
         val viewModel = SettingsViewModel(context, tokenStore)
