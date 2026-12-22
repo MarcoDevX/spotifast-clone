@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
 import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.data.*
 import com.spotifast.ui.components.*
@@ -48,6 +49,7 @@ fun SearchScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             onPlay = { uri ->
                                 appRemote?.play(uri)
+                                Unit
                             }
                         )
                     }
