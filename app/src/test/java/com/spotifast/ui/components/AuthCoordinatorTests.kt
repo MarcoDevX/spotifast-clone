@@ -248,6 +248,7 @@ class AuthCoordinatorTests {
     @Test
     fun testRepositoryRequiresAuthentication() {
         val tokenStore = FakeTokenStore()
+        AuthCoordinator.init(context, tokenStore)
         val repository = SpotifyRepository(tokenStore)
 
         assertFalse(repository.isAuthenticated())
