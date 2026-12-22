@@ -95,7 +95,7 @@ fun MiniPlayer(
             if (appRemote != null && appRemote.isConnected) {
                 IconButton(onClick = { if (isPaused) appRemote.resume() else appRemote.pause() }) {
                     Icon(
-                        imageVector = if (isPaused) Icons.Filled.PlayCircle else Icons.Filled.PauseCircle,
+                        imageVector = if (isPaused) Icons.Filled.PlayCircleFilled else Icons.Filled.PauseCircleFilled,
                         contentDescription = if (isPaused) "Reanudar" else "Pausar",
                         tint = Color.White
                     )
@@ -117,7 +117,7 @@ fun MiniPlayer(
             } else {
                 IconButton(onClick = { /* sin conexión */ }) {
                     Icon(
-                        imageVector = Icons.Filled.PlayCircle,
+                        imageVector = Icons.Filled.PlayCircleFilled,
                         contentDescription = "Conectando",
                         tint = Color.White.copy(alpha = 0.4f)
                     )
