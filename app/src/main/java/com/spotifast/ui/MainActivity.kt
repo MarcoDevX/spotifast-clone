@@ -23,10 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spotifast.BuildConfig
-import com.spotifast.data.AuthCoordinator
-import com.spotifast.data.SecureTokenStore
+import com.spotifast.di.DependencyInjector
 import com.spotifast.data.SpotifyAppRemoteManager
-import com.spotifast.data.SpotifyRepository
 import com.spotifast.data.SPOTIFY_REDIRECT_URI
 import com.spotifast.ui.components.BottomNavigation
 import com.spotifast.ui.components.MiniPlayer
@@ -40,15 +38,15 @@ import com.spotifast.ui.theme.SpotifastTheme
 class MainActivity : ComponentActivity() {
 
     private val repository by lazy {
-        SpotifyRepository.getInstance(applicationContext)
+        com.spotifast.di.DependencyInjector.getSpotifyRepository(applicationContext)
     }
 
     private val authCoordinator by lazy {
-        AuthCoordinator.get()
+        com.spotifast.di.DependencyInjector.getAuthCoordinator(applicationContext)
     }
 
     private val appRemote by lazy {
-        val tokenStore = SecureTokenStore(applicationContext)
+        val tokenStore = com.spotifast.di.DependencyInjector.getTokenStore(applicationContext)
         val clientId = tokenStore.getClientId() ?: BuildConfig.SPOTIFY_CLIENT_ID
         SpotifyAppRemoteManager(
             context = applicationContext,
@@ -60,14 +58,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Inicializar el coordinador de autenticación con el Context de la aplicación
-        AuthCoordinator.init(applicationContext)
-
-        // Restaurar sesión persistente si existe (token guardado, no expirado)
-        AuthCoordinator.get().restoreSession()
+        // Restaurar sesión persistente si existe
+        authCoordinator.restoreSession()
 
         // Procesar callback de OAuth recibido en la creación de la Activity
-        AuthCoordinator.get().handleIntent(intent)
+        authCoordinator.handleIntent(intent)
 
         setContent {
             SpotifastTheme {
@@ -130,6 +125,6 @@ class MainActivity : ComponentActivity() {
 
         // Procesar callback de OAuth recibido mediante onNewIntent
         // (cuando la Activity ya existe y vuelve del navegador)
-        AuthCoordinator.get().handleIntent(intent)
+        authCoordinator.handleIntent(intent)
     }
 }

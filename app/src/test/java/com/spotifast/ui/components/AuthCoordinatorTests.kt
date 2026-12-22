@@ -147,8 +147,9 @@ class AuthCoordinatorTests {
 
         server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                if (request.header("Authorization") != null) {
-                    authHeaderCount++
+                val authHeaderValues = request.headers.values("Authorization")
+                if (authHeaderValues.isNotEmpty()) {
+                    authHeaderCount += authHeaderValues.size
                 }
                 return MockResponse().setResponseCode(200).setBody("{}")
             }

@@ -32,7 +32,9 @@ class AuthCoordinator internal constructor(
 
     /* ===== Coroutine scope propio (no es ViewModel) ===== */
 
-    private val scope = CoroutineScope(Dispatchers.Main.immediate)
+    // Coroutine scope con SupervisorJob: una excepción en una corrutina hija no cancela
+    // el scope entero. Se usa Dispatchers.Main para las actualizaciones de StateFlow.
+    private val scope = CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
 
     /* ===== Estado de autenticación ===== */
 

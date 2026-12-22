@@ -55,7 +55,7 @@ data class SpotifyArtist(
  * El SecureTokenStore se inyecta desde MainActivity/SettingsScreen (que ya lo
  * inicializan con el Context de la aplicación).
  */
-class SpotifyRepository(private val tokenStore: TokenStore) {
+class SpotifyRepository(private val context: android.content.Context, private val tokenStore: TokenStore) {
 
     /* ===== Flows de estado de UI ===== */
 
@@ -97,13 +97,13 @@ class SpotifyRepository(private val tokenStore: TokenStore) {
      * lanza una excepción para que el llamador muestre estado de desconexión.
      */
     private suspend fun requireValidToken(): String {
-        return AuthCoordinator.get().getValidAccessToken()
+        return com.spotifast.di.DependencyInjector.getAuthCoordinator(context).getValidAccessToken()
             ?: throw Exception("No hay sesión de Spotify activa. Conecta desde Ajustes.")
     }
 
     /** Verifica si existe una sesión válida sin lanzar excepción. */
-    fun hasValidSession(): Boolean {
-        return AuthCoordinator.get().isAuthenticated()
+    fun hasValidSession(context: Context): Boolean {
+        return com.spotifast.di.DependencyInjector.getAuthCoordinator(context).isAuthenticated()
     }
 
     /** Mapeo de RawSpotifyTrack (modelo API) → SpotifyTrack (modelo UI) */
@@ -266,10 +266,12 @@ class SpotifyRepository(private val tokenStore: TokenStore) {
 
     /* ===== Autenticación ===== */
 
-    fun isAuthenticated(): Boolean = AuthCoordinator.get().isAuthenticated()
+    fun isAuthenticated(context: Context): Boolean {
+        return com.spotifast.di.DependencyInjector.getAuthCoordinator(context).isAuthenticated()
+    }
 
-    fun logout() {
-        AuthCoordinator.get().logout()
+    fun logout(context: Context) {
+        com.spotifast.di.DependencyInjector.getAuthCoordinator(context).logout()
         _userProfile.value = MaybachUiState.Success(null)
         _uiState.value = MaybachUiState.Loading
         _recentlyPlayed.value = MaybachUiState.Loading
@@ -289,7 +291,7 @@ class SpotifyRepository(private val tokenStore: TokenStore) {
         @Volatile var instance: SpotifyRepository? = null
 
         fun getInstance(context: android.content.Context): SpotifyRepository {
-            return instance ?: SpotifyRepository(SecureTokenStore(context)).also { instance = it }
+            return instance ?: SpotifyRepository(context, SecureTokenStore(context)).also { instance = it }
         }
     }
 }

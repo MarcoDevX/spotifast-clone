@@ -39,7 +39,7 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
-        coordinator = AuthCoordinator.init(context, injectedTokenStore)
+        coordinator = com.spotifast.di.DependencyInjector.getAuthCoordinator(context)
         // Restaurar sesión al crear el ViewModel (al abrir Ajustes)
         restoreSession()
     }
