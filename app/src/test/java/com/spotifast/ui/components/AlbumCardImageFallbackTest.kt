@@ -1,6 +1,9 @@
 package com.spotifast.ui.components
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.Album
 import org.junit.Rule
@@ -24,9 +27,7 @@ class AlbumCardImageFallbackTest {
                     imageResource = 0,
                     imageUrl = null
                 ),
-                modifier = androidx.compose.ui.Modifier
-                    .width(160.dp)
-                    .clickable(onClick = {})
+                modifier = androidx.compose.ui.Modifier.width(160.dp)
             )
         }
 
@@ -47,9 +48,7 @@ class AlbumCardImageFallbackTest {
                     imageResource = 0,
                     imageUrl = "https://example.com/album.jpg"
                 ),
-                modifier = androidx.compose.ui.Modifier
-                    .width(160.dp)
-                    .clickable(onClick = {})
+                modifier = androidx.compose.ui.Modifier.width(160.dp)
             )
         }
 

@@ -96,7 +96,7 @@ class AuthCoordinatorTests {
         var capturedAuthHeaders: MutableList<String> = mutableListOf()
 
         server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
-            override fun dispatch(request: Request): MockResponse {
+            override fun dispatch(request: RecordedRequest): MockResponse {
                 val authHeaderValues = request.headers.values("Authorization")
                 capturedAuthHeaders.addAll(authHeaderValues)
                 return MockResponse().setResponseCode(200).setBody("{\"id\":\"user123\",\"display_name\":\"Test\"}")
@@ -145,7 +145,7 @@ class AuthCoordinatorTests {
         var authHeaderCount = 0
 
         server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
-            override fun dispatch(request: Request): MockResponse {
+            override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.header("Authorization") != null) {
                     authHeaderCount++
                 }
