@@ -25,7 +25,8 @@ import retrofit2.HttpException
  */
 class AuthCoordinator internal constructor(
     private val context: Context,
-    private val injectedTokenStore: TokenStore? = null
+    private val injectedTokenStore: TokenStore? = null,
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Main
 ) {
 
     private val tokenStore: TokenStore = injectedTokenStore ?: SecureTokenStore(context)
@@ -33,8 +34,8 @@ class AuthCoordinator internal constructor(
     /* ===== Coroutine scope propio (no es ViewModel) ===== */
 
     // Coroutine scope con SupervisorJob: una excepción en una corrutina hija no cancela
-    // el scope entero. Se usa Dispatchers.Main para las actualizaciones de StateFlow.
-    private val scope = CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
+    // el scope entero. Se usa el dispatcher inyectado (o Dispatchers.Main por defecto).
+    private val scope = CoroutineScope(dispatcher + kotlinx.coroutines.SupervisorJob())
 
     /* ===== Estado de autenticación ===== */
 

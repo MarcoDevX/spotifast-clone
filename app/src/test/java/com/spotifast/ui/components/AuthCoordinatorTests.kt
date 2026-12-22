@@ -11,6 +11,14 @@ import com.spotifast.data.SpotifyTokenService
 import com.spotifast.data.TokenStore
 import com.spotifast.data.SpotifyRepository
 import com.spotifast.ui.screens.settings.SettingsViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.RecordedRequest
@@ -25,29 +33,36 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class AuthCoordinatorTests {
 
     private lateinit var context: Context
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
 
     @Before
     fun setUp() {
         context = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).get().applicationContext
         AuthCoordinator.resetForTests()
+        Dispatchers.setMain(testDispatcher)
     }
 
     @After
     fun tearDown() {
         AuthCoordinator.resetForTests()
+        Dispatchers.resetMain()
+    }
+
+    private fun newCoordinator(tokenStore: TokenStore): AuthCoordinator {
+        return AuthCoordinator(context, tokenStore, testDispatcher)
     }
 
     /* ==================== TEST 1: Token exchange with MockWebServer ==================== */
 
     @Test
-    fun testTokenExchangeStoresTokensCorrectly() = runBlocking {
+    fun testTokenExchangeStoresTokensCorrectly() = runTest {
         // Given: MockWebServer que simula el endpoint de token de Spotify
         val server = MockWebServer()
         server.enqueue(MockResponse()
@@ -57,7 +72,7 @@ class AuthCoordinatorTests {
 
         val tokenStore = FakeTokenStore()
         // Sobrescribir el servicio de token para apuntar al MockWebServer
-        val coordinator = AuthCoordinator(context, tokenStore)
+        val coordinator = newCoordinator(tokenStore)
 
         // Simular el intercambio de código directamente usando SpotifyAuthService
         // con un Retrofit apuntando al servidor mock
@@ -208,9 +223,9 @@ class AuthCoordinatorTests {
     /* ==================== TEST 6: Auth state starts as Disconnected ==================== */
 
     @Test
-    fun testAuthStateStartsDisconnected() = runBlocking {
+    fun testAuthStateStartsDisconnected() = runTest {
         val tokenStore = FakeTokenStore()
-        val coordinator = AuthCoordinator(context, tokenStore)
+        val coordinator = newCoordinator(tokenStore)
 
         assertFalse(coordinator.isAuthenticated())
         assertNull(coordinator.getCurrentProfile())
@@ -219,11 +234,11 @@ class AuthCoordinatorTests {
     /* ==================== TEST 7: Logout clears session ==================== */
 
     @Test
-    fun testLogoutClearsSession() = runBlocking {
+    fun testLogoutClearsSession() = runTest {
         val tokenStore = FakeTokenStore()
         tokenStore.saveTokens("SOME_TOKEN", null, 3600)
 
-        val coordinator = AuthCoordinator(context, tokenStore)
+        val coordinator = newCoordinator(tokenStore)
         coordinator.logout()
 
         assertNull(tokenStore.getAccessToken())
@@ -233,12 +248,12 @@ class AuthCoordinatorTests {
     /* ==================== TEST 8: SettingsViewModel restores session ==================== */
 
     @Test
-    fun testSettingsViewModelRestoresSession() = runBlocking {
+    fun testSettingsViewModelRestoresSession() = runTest {
         val tokenStore = FakeTokenStore()
         // No almacenamos token para evitar llamadas de red reales
         tokenStore.saveClientId("CLIENT_123")
 
-        val viewModel = SettingsViewModel(context, tokenStore)
+        val viewModel = SettingsViewModel(context, tokenStore, testDispatcher)
         val uiState = viewModel.uiState.value
 
         // El ViewModel debe tener el clientId restaurado
@@ -251,9 +266,9 @@ class AuthCoordinatorTests {
     fun testRepositoryRequiresAuthentication() {
         val tokenStore = FakeTokenStore()
         AuthCoordinator.init(context, tokenStore)
-        val repository = SpotifyRepository(tokenStore)
+        val repository = SpotifyRepository(context, tokenStore)
 
-        assertFalse(repository.isAuthenticated())
+        assertFalse(repository.isAuthenticated(context))
     }
 
     /* ==================== TEST 10: SpotifyApiClient creates service without @Header ==================== */

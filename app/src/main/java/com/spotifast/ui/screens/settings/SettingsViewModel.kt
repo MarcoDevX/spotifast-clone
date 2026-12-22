@@ -30,7 +30,8 @@ enum class AuthStatus {
 
 class SettingsViewModel(
     private val context: Context,
-    private val injectedTokenStore: TokenStore? = null
+    private val injectedTokenStore: TokenStore? = null,
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Main
 ) : ViewModel() {
     private val tokenStore: TokenStore = injectedTokenStore ?: SecureTokenStore(context)
     private val coordinator: AuthCoordinator
@@ -82,7 +83,7 @@ class SettingsViewModel(
         // Sincronizar el clientId almacenado con el UI state
         _uiState.value = _uiState.value.copy(clientId = tokenStore.getClientId() ?: "")
 
-        viewModelScope.launch {
+        viewModelScope.launch(dispatcher) {
             coordinator.authState.collect { authState ->
                 _uiState.value = toUiState(authState)
             }
