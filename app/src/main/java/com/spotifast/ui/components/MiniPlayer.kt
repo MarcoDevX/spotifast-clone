@@ -117,7 +117,7 @@ fun MiniPlayer(
             } else {
                 IconButton(onClick = { /* sin conexión */ }) {
                     Icon(
-                        imageVector = PlayCircle,
+                        imageVector = Icons.Filled.PlayCircle,
                         contentDescription = "Conectando",
                         tint = Color.White.copy(alpha = 0.4f)
                     )
