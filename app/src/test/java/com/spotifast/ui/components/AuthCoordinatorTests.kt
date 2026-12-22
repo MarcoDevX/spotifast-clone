@@ -9,22 +9,23 @@ import com.spotifast.data.SpotifyAuthInterceptor
 import com.spotifast.data.SpotifyAuthService
 import com.spotifast.data.SpotifyTokenService
 import com.spotifast.data.TokenStore
-import okhttp3.Request
+import com.spotifast.data.SpotifyRepository
+import com.spotifast.ui.screens.settings.SettingsViewModel
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlinx.coroutines.runBlocking
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.test.assertFalse
-import kotlin.test.fail
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
