@@ -22,6 +22,9 @@ jobs:
           chmod 600 ${{ github.workspace }}/keystore.jks
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --max-workers=2
+
       - name: Build with Gradle
         run: ./gradlew clean assembleRelease --no-daemon --max-workers=2
         env:
@@ -64,7 +67,7 @@ jobs:
           echo "debuggable: $DEBUGGABLE"
 
           [ "$APP_ID" = "com.spotifast" ] || { echo "Wrong applicationId: $APP_ID"; exit 1; }
-          [ "$VER_CODE" = "5" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
+          [ "$VER_CODE" = "6" ] || { echo "Wrong versionCode: $VER_CODE"; exit 1; }
           [ "$DEBUGGABLE" = "false" ] || { echo "APK is debuggable"; exit 1; }
 
       - name: Upload signed APK

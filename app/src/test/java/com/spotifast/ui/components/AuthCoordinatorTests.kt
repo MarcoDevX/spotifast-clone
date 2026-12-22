@@ -9,8 +9,8 @@ import com.spotifast.data.SpotifyAuthInterceptor
 import com.spotifast.data.SpotifyAuthService
 import com.spotifast.data.SpotifyTokenService
 import com.spotifast.data.TokenStore
-import com.squareup.okhttp3.mockwebserver.MockWebServer
-import com.squareup.okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -94,12 +94,10 @@ class AuthCoordinatorTests {
         val server = MockWebServer()
         var capturedAuthHeaders: MutableList<String> = mutableListOf()
 
-        server.dispatcher = object : com.squareup.okhttp3.mockwebserver.Dispatcher() {
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
             override fun dispatch(request: com.squareup.okhttp3.Request): MockResponse {
-                val authHeader = request.header("Authorization")
-                if (authHeader != null) {
-                    capturedAuthHeaders.add(authHeader)
-                }
+                val authHeaderValues = request.headers.values("Authorization")
+                capturedAuthHeaders.addAll(authHeaderValues)
                 return MockResponse().setResponseCode(200).setBody("{\"id\":\"user123\",\"display_name\":\"Test\"}")
             }
         }
@@ -145,7 +143,7 @@ class AuthCoordinatorTests {
         val server = MockWebServer()
         var authHeaderCount = 0
 
-        server.dispatcher = object : com.squareup.okhttp3.mockwebserver.Dispatcher() {
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
             override fun dispatch(request: com.squareup.okhttp3.Request): MockResponse {
                 if (request.header("Authorization") != null) {
                     authHeaderCount++

@@ -57,7 +57,7 @@ class SecureTokenStore(private val context: Context) : TokenStore {
         )
     }
  
-    fun saveTokens(accessToken: String, refreshToken: String?, expiresInSeconds: Long) {
+    override fun saveTokens(accessToken: String, refreshToken: String?, expiresInSeconds: Long) {
         val expiresAt = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(expiresInSeconds)
         preferences.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
@@ -66,29 +66,29 @@ class SecureTokenStore(private val context: Context) : TokenStore {
             .apply()
     }
  
-    fun getAccessToken(): String? = preferences.getString(KEY_ACCESS_TOKEN, null)
-    fun getRefreshToken(): String? = preferences.getString(KEY_REFRESH_TOKEN, null)?.takeIf { it.isNotEmpty() }
-    fun getExpiresAt(): Long = preferences.getLong(KEY_EXPIRES_AT, 0)
+    override fun getAccessToken(): String? = preferences.getString(KEY_ACCESS_TOKEN, null)
+    override fun getRefreshToken(): String? = preferences.getString(KEY_REFRESH_TOKEN, null)?.takeIf { it.isNotEmpty() }
+    override fun getExpiresAt(): Long = preferences.getLong(KEY_EXPIRES_AT, 0)
  
-    fun isTokenExpired(): Boolean = getExpiresAt() <= System.currentTimeMillis() + 60_000
+    override fun isTokenExpired(): Boolean = getExpiresAt() <= System.currentTimeMillis() + 60_000
  
-    fun clear() {
+    override fun clear() {
         preferences.edit().clear().apply()
     }
  
-    fun saveAuthRequest(codeVerifier: String, state: String) {
+    override fun saveAuthRequest(codeVerifier: String, state: String) {
         preferences.edit()
             .putString(KEY_CODE_VERIFIER, codeVerifier)
             .putString(KEY_STATE, state)
             .apply()
     }
  
-    fun getCodeVerifier(): String? = preferences.getString(KEY_CODE_VERIFIER, null)
-    fun getState(): String? = preferences.getString(KEY_STATE, null)
+    override fun getCodeVerifier(): String? = preferences.getString(KEY_CODE_VERIFIER, null)
+    override fun getState(): String? = preferences.getString(KEY_STATE, null)
  
-    fun saveClientId(clientId: String) {
+    override fun saveClientId(clientId: String) {
         preferences.edit().putString(KEY_CLIENT_ID, clientId).apply()
     }
  
-    fun getClientId(): String? = preferences.getString(KEY_CLIENT_ID, null)
+    override fun getClientId(): String? = preferences.getString(KEY_CLIENT_ID, null)
 }

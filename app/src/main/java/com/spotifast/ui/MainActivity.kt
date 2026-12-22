@@ -43,6 +43,10 @@ class MainActivity : ComponentActivity() {
         SpotifyRepository.getInstance(applicationContext)
     }
 
+    private val authCoordinator by lazy {
+        AuthCoordinator.get()
+    }
+
     private val appRemote by lazy {
         val tokenStore = SecureTokenStore(applicationContext)
         val clientId = tokenStore.getClientId() ?: BuildConfig.SPOTIFY_CLIENT_ID
@@ -90,9 +94,9 @@ class MainActivity : ComponentActivity() {
                 ) { paddingValues ->
                     Box(modifier = Modifier.padding(paddingValues)) {
                         when (selectedIndex) {
-                            0 -> HomeScreen(repository = repository)
-                            1 -> SearchScreen(repository = repository, appRemote = appRemote)
-                            2 -> LibraryScreen(repository = repository)
+                            0 -> HomeScreen(repository = repository, coordinator = authCoordinator)
+                            1 -> SearchScreen(repository = repository, appRemote = appRemote, coordinator = authCoordinator)
+                            2 -> LibraryScreen(repository = repository, coordinator = authCoordinator)
                             3 -> SettingsScreen()
                         }
                     }

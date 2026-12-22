@@ -35,14 +35,14 @@ class SettingsViewModel(
     private val tokenStore: TokenStore = injectedTokenStore ?: SecureTokenStore(context)
     private val coordinator: AuthCoordinator
 
+    private val _uiState = MutableStateFlow<SettingsUiState>(SettingsUiState())
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
     init {
         coordinator = AuthCoordinator.init(context, injectedTokenStore)
         // Restaurar sesión al crear el ViewModel (al abrir Ajustes)
         restoreSession()
     }
-
-    private val _uiState = MutableStateFlow<SettingsUiState>(SettingsUiState())
-    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private fun toUiState(authState: AuthCoordinator.AuthState): SettingsUiState {
         return when (authState) {

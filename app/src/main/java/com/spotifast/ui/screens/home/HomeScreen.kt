@@ -10,26 +10,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.spotifast.data.*
+import com.spotifast.data.AuthCoordinator
 import com.spotifast.ui.components.*
 import com.spotifast.ui.theme.*
 
 @Composable
-fun HomeScreen(repository: SpotifyRepository) {
+fun HomeScreen(repository: SpotifyRepository, coordinator: AuthCoordinator) {
     val viewModel: HomeViewModel = remember { HomeViewModel(repository) }
-    val isAuthenticated = repository.isAuthenticated()
+    val authState by coordinator.authState.collectAsStateWithLifecycle()
 
-    val uiState = viewModel.uiState.collectAsState().value
+    val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
+    val isAuthenticated = authState is AuthCoordinator.AuthState.Connected
+    val isConnecting = authState is AuthCoordinator.AuthState.Connecting
+    val isError = authState is AuthCoordinator.AuthState.Error
+
+    LaunchedEffect(authState) {
         if (isAuthenticated) {
             viewModel.loadData()
         }
     }
 
-    if (!isAuthenticated) {
+    if (isError || (authState is AuthCoordinator.AuthState.Disconnected && !isConnecting)) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = androidx.compose.ui.Alignment.Center
@@ -46,7 +52,8 @@ fun HomeScreen(repository: SpotifyRepository) {
                 Text(
                     text = "Abre Ajustes y vincula tu cuenta de Spotify para ver tu música.",
                     color = TextSecondary,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).textAlign(androidx.compose.ui.text.style.TextAlign.Center)
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
                 )
             }
         }

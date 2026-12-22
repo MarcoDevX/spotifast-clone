@@ -8,26 +8,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
+import com.spotifast.data.AuthCoordinator
 import com.spotifast.data.*
 import com.spotifast.ui.components.*
 import com.spotifast.ui.theme.*
 
 @Composable
-fun LibraryScreen(repository: SpotifyRepository) {
+fun LibraryScreen(repository: SpotifyRepository, coordinator: AuthCoordinator) {
     val viewModel: LibraryViewModel = remember { LibraryViewModel(repository) }
-    val uiState = viewModel.uiState.collectAsState().value
-    val isAuthenticated = repository.isAuthenticated()
+    val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
+    val authState by coordinator.authState.collectAsStateWithLifecycle()
+
+    val isAuthenticated = authState is AuthCoordinator.AuthState.Connected
+    val isConnecting = authState is AuthCoordinator.AuthState.Connecting
+    val isError = authState is AuthCoordinator.AuthState.Error
+
+    LaunchedEffect(authState) {
         if (isAuthenticated) {
             viewModel.loadData()
         }
     }
 
-    if (!isAuthenticated) {
+    if (isError || (authState is AuthCoordinator.AuthState.Disconnected && !isConnecting)) {
         Column(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally

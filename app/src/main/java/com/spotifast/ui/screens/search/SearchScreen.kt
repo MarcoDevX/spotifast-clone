@@ -9,28 +9,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.data.*
+import com.spotifast.data.AuthCoordinator
 import com.spotifast.ui.components.*
 import com.spotifast.ui.theme.*
 
 @Composable
 fun SearchScreen(
     repository: SpotifyRepository,
-    appRemote: SpotifyAppRemoteManager? = null
+    appRemote: SpotifyAppRemoteManager? = null,
+    coordinator: AuthCoordinator
 ) {
     val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
-    val uiState = viewModel.uiState.collectAsState().value
+    val uiState by viewModel.uiState.collectAsState()
     var connectionError by remember { mutableStateOf(false) }
-    val isAuthenticated = repository.isAuthenticated()
+
+    val authState by coordinator.authState.collectAsStateWithLifecycle()
+
+    val isAuthenticated = authState is AuthCoordinator.AuthState.Connected
+    val isConnecting = authState is AuthCoordinator.AuthState.Connecting
+    val isError = authState is AuthCoordinator.AuthState.Error
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ) {
-        if (!isAuthenticated) {
+        if (isError || (authState is AuthCoordinator.AuthState.Disconnected && !isConnecting)) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
