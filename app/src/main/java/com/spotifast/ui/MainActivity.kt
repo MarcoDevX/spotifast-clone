@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spotifast.BuildConfig
+import com.spotifast.data.SecureTokenStore
 import com.spotifast.data.SpotifyAppRemoteManager
 import com.spotifast.data.SpotifyRepository
 import com.spotifast.data.SPOTIFY_REDIRECT_URI
@@ -49,9 +50,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val appRemote by lazy {
+        val tokenStore = SecureTokenStore(applicationContext)
+        val clientId = tokenStore.getClientId() ?: BuildConfig.SPOTIFY_CLIENT_ID
         SpotifyAppRemoteManager(
             context = applicationContext,
-            clientId = BuildConfig.SPOTIFY_CLIENT_ID,
+            clientId = clientId,
             redirectUri = SPOTIFY_REDIRECT_URI
         )
     }

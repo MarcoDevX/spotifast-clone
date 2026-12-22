@@ -32,7 +32,7 @@ fun MiniPlayer(
     appRemote: SpotifyAppRemoteManager?,
     modifier: Modifier = Modifier
 ) {
-    val playerState = appRemote?.playerStateFlow()?.collectAsState(initial = null)?.value
+    val playerState = appRemote?.playerState?.collectAsState(initial = null)?.value
 
     val trackName = playerState?.track?.name ?: "Sin reproducción"
     val trackArtist = playerState?.track?.artist?.name ?: ""

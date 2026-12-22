@@ -38,6 +38,12 @@ data class SpotifyAlbum(
     val totalTracks: Int
 )
 
+/** Artista devuelto por la búsqueda de Spotify Web API. */
+data class SpotifyArtist(
+    val id: String,
+    val name: String
+)
+
 /**
  * Repositorio de datos de Spotify. Todas las llamadas son reales contra la
  * Spotify Web API oficial y usan el access token cifrado de SecureTokenStore.
@@ -71,6 +77,9 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
 
     private val _searchAlbums = MutableStateFlow<MaybachUiState<List<SpotifyAlbum>>>(MaybachUiState.Loading)
     val searchAlbums: StateFlow<MaybachUiState<List<SpotifyAlbum>>> = _searchAlbums.asStateFlow()
+
+    private val _searchArtists = MutableStateFlow<MaybachUiState<List<SpotifyArtist>>>(MaybachUiState.Loading)
+    val searchArtists: StateFlow<MaybachUiState<List<SpotifyArtist>>> = _searchArtists.asStateFlow()
 
     /* ===== Detalle de playlist (items) ===== */
 
@@ -108,6 +117,14 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
             imageUrl = image,
             releaseDate = a.release_date,
             totalTracks = a.total_tracks
+        )
+    }
+
+    /** Mapeo de RawSpotifyArtist (modelo API) → SpotifyArtist (modelo UI) */
+    private fun toArtist(a: RawSpotifyArtist): SpotifyArtist {
+        return SpotifyArtist(
+            id = a.id,
+            name = a.name
         )
     }
 
@@ -151,6 +168,18 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
             _savedAlbums.value = MaybachUiState.Success(albums)
         } catch (e: Exception) {
             _savedAlbums.value = MaybachUiState.Error(e.message ?: "Error cargando álbumes guardados")
+        }
+    }
+
+    suspend fun loadSavedTracks() {
+        _uiState.value = MaybachUiState.Loading
+        try {
+            val token = requireToken()
+            val response = SpotifyApiClient.getService(tokenStore).getSavedTracks("Bearer $token", limit = 20)
+            val tracks = response.items.mapNotNull { it.track }.map { toTrack(it) }
+            _uiState.value = MaybachUiState.Success(tracks)
+        } catch (e: Exception) {
+            _uiState.value = MaybachUiState.Error(e.message ?: "Error cargando canciones guardadas")
         }
     }
 
@@ -201,15 +230,18 @@ class SpotifyRepository(private val tokenStore: SecureTokenStore) {
 
             val tracks = response.tracks?.items?.map { toTrack(it) } ?: emptyList()
             val albums = response.albums?.items?.map { toAlbum(it) } ?: emptyList()
+            val artists = response.artists?.items?.map { toArtist(it) } ?: emptyList()
 
             _uiState.value = MaybachUiState.Success(tracks)
             _searchTracks.value = MaybachUiState.Success(tracks)
             _searchAlbums.value = MaybachUiState.Success(albums)
+            _searchArtists.value = MaybachUiState.Success(artists)
         } catch (e: Exception) {
             val msg = e.message ?: "Error en búsqueda"
             _uiState.value = MaybachUiState.Error(msg)
             _searchTracks.value = MaybachUiState.Error(msg)
             _searchAlbums.value = MaybachUiState.Error(msg)
+            _searchArtists.value = MaybachUiState.Error(msg)
         }
     }
 

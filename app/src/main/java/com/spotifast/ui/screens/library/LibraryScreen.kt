@@ -53,13 +53,48 @@ fun LibraryScreen(repository: SpotifyRepository) {
                                 imageResource = 0,
                                 imageUrl = playlist.imageUrl
                             ),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            onClick = {
+                                // Cargar los items de la playlist al hacer clic
+                                viewModel.loadPlaylistItems(playlist.id)
+                            }
                         )
                     }
                 }
             }
             is MaybachUiState.Error -> {
                 Text("Error: ${playlists.message}", color = TextSecondary)
+            }
+        }
+
+        SectionTitle(title = "Canciones guardadas")
+
+        when (val savedTracks = uiState.savedTracks) {
+            is MaybachUiState.Loading -> {
+                Text("Cargando canciones...", color = TextSecondary)
+            }
+            is MaybachUiState.Success<List<SpotifyTrack>> -> {
+                if (savedTracks.data.isEmpty()) {
+                    Text("No tienes canciones guardadas", color = TextSecondary)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp)
+                    ) {
+                        items(savedTracks.data) { track ->
+                            TrackRow(
+                                track = track,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                onPlay = { uri ->
+                                    // Reproducir track guardado
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${savedTracks.message}", color = TextSecondary)
             }
         }
 

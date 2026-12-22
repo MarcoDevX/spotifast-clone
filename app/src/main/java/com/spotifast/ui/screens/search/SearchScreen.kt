@@ -48,8 +48,16 @@ fun SearchScreen(
                             track = track,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             onPlay = { uri ->
-                                appRemote?.play(uri)
-                                Unit
+                                if (appRemote == null || !appRemote.isConnected) {
+                                    Text(
+                                        text = "No hay conexión con Spotify. Conéctate primero.",
+                                        color = TextSecondary,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                    )
+                                } else {
+                                    appRemote.play(uri)
+                                    Unit
+                                }
                             }
                         )
                     }
@@ -87,6 +95,36 @@ fun SearchScreen(
             }
             is MaybachUiState.Error -> {
                 Text("Error: ${albums.message}", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        SectionTitle(title = "Artistas")
+
+        when (val artists = uiState.artists) {
+            is MaybachUiState.Loading -> {
+                Text("Buscando...", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+            }
+            is MaybachUiState.Success<List<SpotifyArtist>> -> {
+                if (artists.data.isEmpty()) {
+                    Text("No se encontraron artistas", color = TextSecondary, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp)
+                    ) {
+                        items(artists.data) { artist ->
+                            Text(
+                                text = artist.name,
+                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            is MaybachUiState.Error -> {
+                Text("Error: ${artists.message}", color = TextSecondary, modifier = Modifier.fillMaxWidth())
             }
         }
     }

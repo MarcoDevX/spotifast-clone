@@ -29,15 +29,21 @@ fun AlbumCard(
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val painter = if (album.imageUrl != null) {
+        val painter: androidx.compose.ui.graphics.painter.Painter = if (album.imageUrl != null && album.imageUrl.isNotEmpty()) {
             val context = LocalContext.current
             rememberImagePainter(
                 request = ImageRequest.Builder(context)
                     .data(album.imageUrl)
                     .build()
             )
-        } else {
+        } else if (album.imageResource != 0) {
             androidx.compose.ui.res.painterResource(album.imageResource)
+        } else {
+            // Placeholder síncrono sin recursos: evita llamar a painterResource(0) que
+            // arrojaría Resources.NotFoundException en tiempo de ejecución.
+            object : androidx.compose.ui.graphics.painter.Painter() {
+                override fun DrawScope.draw() = drawRect(color = androidx.compose.ui.graphics.Color(0xFF4A4A4A))
+            }
         }
 
         Image(

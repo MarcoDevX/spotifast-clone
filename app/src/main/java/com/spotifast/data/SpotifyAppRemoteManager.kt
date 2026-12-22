@@ -5,10 +5,16 @@ import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.cancel
 
 /**
  * Gestor de conexión y control remoto de la app de Spotify mediante Spotify App Remote SDK.
@@ -23,10 +29,18 @@ class SpotifyAppRemoteManager(
     private val redirectUri: String
 ) {
     private var spotifyAppRemote: SpotifyAppRemote? = null
+    private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
     /** Indica si hay una conexión activa con Spotify App Remote. */
     val isConnected: Boolean
         get() = spotifyAppRemote != null
+
+    /**
+     * Estado actual del reproductor como StateFlow. Emite el PlayerState recibido del
+     * dispositivo conectado y mantiene el último valor para nuevos suscriptores.
+     */
+    private val _playerState = MutableStateFlow<PlayerState?>(null)
+    val playerState: StateFlow<PlayerState?> = _playerState.asStateFlow()
 
     /**
      * Conecta con la app de Spotify instalada en el dispositivo.
@@ -46,6 +60,12 @@ class SpotifyAppRemoteManager(
         SpotifyAppRemote.connect(context, connectionParams, object : Connector.ConnectionListener {
             override fun onConnected(appRemote: SpotifyAppRemote) {
                 spotifyAppRemote = appRemote
+                // Iniciar la suscripción al PlayerState una vez conectado
+                scope.launch {
+                    appRemote.playerApi.subscribeToPlayerState().setEventCallback { state ->
+                        _playerState.value = state
+                    }
+                }
                 onConnected(appRemote)
             }
 
@@ -83,33 +103,8 @@ class SpotifyAppRemoteManager(
 
     /** Desconecta de Spotify App Remote y libera la referencia. */
     fun disconnect() {
+        scope.cancel()
         spotifyAppRemote?.let { SpotifyAppRemote.disconnect(it) }
         spotifyAppRemote = null
-    }
-
-    /**
-     * Flujo del estado actual del reproductor (PlayerState).
-     * Emite cada vez que cambia el estado de reproducción del dispositivo conectado.
-     * Si no hay conexión activa, el flujo no emite.
-     */
-    fun playerStateFlow(): Flow<PlayerState?> = callbackFlow {
-        val appRemote = spotifyAppRemote ?: return@callbackFlow
-
-        val subscription = appRemote.playerApi.subscribeToPlayerState()
-        subscription.setEventCallback { state ->
-            try {
-                trySend(state)
-            } catch (e: Exception) {
-                // El canal está cerrado o suspendido; ignorar.
-            }
-        }
-
-        try {
-            while (isActive) {
-                delay(Long.MAX_VALUE)
-            }
-        } finally {
-            subscription.cancel()
-        }
     }
 }
