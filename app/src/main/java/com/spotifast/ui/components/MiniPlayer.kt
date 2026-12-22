@@ -9,6 +9,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -95,21 +99,21 @@ fun MiniPlayer(
             if (appRemote != null && appRemote.isConnected) {
                 IconButton(onClick = { if (isPaused) appRemote.resume() else appRemote.pause() }) {
                     Icon(
-                        imageVector = if (isPaused) Icons.Filled.PlayCircle else Icons.Filled.PauseCircle,
+                        imageVector = if (isPaused) Icons.Default.PlayCircle else Icons.Default.PauseCircle,
                         contentDescription = if (isPaused) "Reanudar" else "Pausar",
                         tint = Color.White
                     )
                 }
                 IconButton(onClick = { appRemote.skipNext() }) {
                     Icon(
-                        imageVector = Icons.Filled.SkipNext,
+                        imageVector = Icons.Default.SkipNext,
                         contentDescription = "Siguiente",
                         tint = Color.White
                     )
                 }
                 IconButton(onClick = { appRemote.skipPrevious() }) {
                     Icon(
-                        imageVector = Icons.Filled.SkipPrevious,
+                        imageVector = Icons.Default.SkipPrevious,
                         contentDescription = "Anterior",
                         tint = Color.White
                     )
@@ -117,7 +121,7 @@ fun MiniPlayer(
             } else {
                 IconButton(onClick = { /* sin conexión */ }) {
                     Icon(
-                        imageVector = Icons.Filled.PlayCircle,
+                        imageVector = Icons.Default.PlayCircle,
                         contentDescription = "Conectando",
                         tint = Color.White.copy(alpha = 0.4f)
                     )
