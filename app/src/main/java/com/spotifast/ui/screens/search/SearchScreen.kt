@@ -20,7 +20,7 @@ fun SearchScreen(
     appRemote: SpotifyAppRemoteManager? = null
 ) {
     val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState = viewModel.uiState.collectAsState().value
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)

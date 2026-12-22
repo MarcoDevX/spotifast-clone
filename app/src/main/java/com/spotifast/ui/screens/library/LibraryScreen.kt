@@ -17,7 +17,7 @@ import com.spotifast.ui.theme.*
 @Composable
 fun LibraryScreen(repository: SpotifyRepository) {
     val viewModel: LibraryViewModel = remember { LibraryViewModel(repository) }
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState = viewModel.uiState.collectAsState().value
 
     LaunchedEffect(Unit) {
         viewModel.loadData()

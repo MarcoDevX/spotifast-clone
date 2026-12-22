@@ -7,7 +7,6 @@ import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.awaitClose
 
 /**
  * Gestor de conexión y control remoto de la app de Spotify mediante Spotify App Remote SDK.
@@ -94,7 +93,8 @@ class SpotifyAppRemoteManager(
     fun playerStateFlow(): Flow<PlayerState?> = callbackFlow {
         val appRemote = spotifyAppRemote ?: return@callbackFlow
 
-        val subscription = appRemote.playerApi.subscribeToPlayerState { state ->
+        val subscription = appRemote.playerApi.subscribeToPlayerState()
+        subscription.setCallback { state ->
             try {
                 trySend(state)
             } catch (e: Exception) {

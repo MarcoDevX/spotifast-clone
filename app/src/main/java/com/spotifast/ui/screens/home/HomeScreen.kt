@@ -19,7 +19,7 @@ import com.spotifast.ui.theme.*
 fun HomeScreen(repository: SpotifyRepository) {
     val viewModel: HomeViewModel = remember { HomeViewModel(repository) }
 
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState = viewModel.uiState.collectAsState().value
 
     LaunchedEffect(Unit) {
         viewModel.loadData()
