@@ -41,7 +41,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
             }
             is MaybachUiState.Success<List<SpotifyPlaylist>> -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(playlists.data) { playlist ->
@@ -78,7 +78,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
                     Text("No tienes canciones guardadas", color = TextSecondary)
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
                         items(savedTracks.data) { track ->
@@ -106,7 +106,7 @@ fun LibraryScreen(repository: SpotifyRepository) {
             }
             is MaybachUiState.Success<List<SpotifyAlbum>> -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(savedAlbums.data) { album ->

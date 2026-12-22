@@ -79,4 +79,12 @@ dependencies {
 
     // Spotify App Remote y Auth SDKs locales (incluidos vía fileTree en app/libs/)
     implementation fileTree(dir: 'libs', include: ['*.aar'])
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.10'
+    testImplementation 'androidx.test:runner:1.5.2'
+    testImplementation 'androidx.test.ext:junit:1.1.5'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }

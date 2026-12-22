@@ -21,6 +21,7 @@ fun SearchScreen(
 ) {
     val viewModel: SearchViewModel = remember { SearchViewModel(repository) }
     val uiState = viewModel.uiState.collectAsState().value
+    var connectionError by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)
@@ -32,6 +33,14 @@ fun SearchScreen(
             }
         )
 
+        if (connectionError) {
+            Text(
+                text = "No hay conexión con Spotify. Conéctate primero.",
+                color = TextSecondary,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            )
+        }
+
         SectionTitle(title = "Canciones")
 
         when (val tracks = uiState.tracks) {
@@ -40,7 +49,7 @@ fun SearchScreen(
             }
             is MaybachUiState.Success<List<SpotifyTrack>> -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(tracks.data) { track ->
@@ -49,11 +58,7 @@ fun SearchScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             onPlay = { uri ->
                                 if (appRemote == null || !appRemote.isConnected) {
-                                    Text(
-                                        text = "No hay conexión con Spotify. Conéctate primero.",
-                                        color = TextSecondary,
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                                    )
+                                    connectionError = true
                                 } else {
                                     appRemote.play(uri)
                                     Unit
@@ -76,7 +81,7 @@ fun SearchScreen(
             }
             is MaybachUiState.Success<List<SpotifyAlbum>> -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(albums.data) { album ->
@@ -109,7 +114,7 @@ fun SearchScreen(
                     Text("No se encontraron artistas", color = TextSecondary, modifier = Modifier.fillMaxWidth())
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
                         items(artists.data) { artist ->
